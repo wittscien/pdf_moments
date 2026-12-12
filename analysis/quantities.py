@@ -9,13 +9,13 @@ def quantities(params, relen, result):
     relen = params['relen']
     tech = params['tech']
     L = params['L']
-    mone_matrix = np.zeros([relen, 2])
+    hadrons = list(result.keys())
+    mone_matrix = np.zeros([relen, len(hadrons)])
     for i in range(relen):
-        mone_matrix[i] = [result['pion'][i][1], result['kaon'][i][1]]
+        mone_matrix[i] = [result[k][i][1] for k in hadrons]
     mone_mean = tp.cal_mean(mone_matrix)
     mone_err = tp.cal_err(mone_matrix,tech)
     mone = gv.gvar(mone_mean * params['hca'], mone_err * params['hca'])
-    #print(2 * np.sqrt(mpi**2+(2*np.pi/L)**2) + np.sqrt(mpi**2+2*(2*np.pi/L)**2))
 
     # mpi L
     mpiL_matrix = np.zeros(relen)
@@ -24,10 +24,10 @@ def quantities(params, relen, result):
     mpiL_mean = tp.cal_mean(mpiL_matrix)
     mpiL_err = tp.cal_err(mpiL_matrix,tech)
     mpiL = gv.gvar(mpiL_mean,mpiL_err)
-    print('\nPhysical quantities')
+    print('\nPhysical quantities (%s)' % params['ensemble'])
     print('-------------------')
-    print('m_pi   = %s MeV' % mone[0])
-    print('m_K    = %s MeV' % mone[1])
+    for i, k in enumerate(hadrons):
+        print('m_%-6s = %s MeV   (aE = %s, N_cfg = %s)' % (k, mone[i], repr(gv.gvar(mone_mean[i], mone_err[i])), params['N'][k]))
     print('m_pi L = %s\n' % mpiL)
 
     # For others

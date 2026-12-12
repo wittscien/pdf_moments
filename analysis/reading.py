@@ -108,8 +108,11 @@ def add_covariant_and_pdf_operators(data3_par, hadron, nder):
     if nder >= 5:
         # n = 6: O444444 - 5 sum_i O_{ii4444}
         #        + 3 sum_i O_{iiii44} + 6 sum_{i<j} O_{iijj44}
-        #        - 1/7 sum_i Oiiiiii - 3/7 sum_{i<j} O_{iiiijj}
+        #        - 1/7 sum_i Oiiiiii - 3/7 sum_{i!=j} O_{iiiijj}
         #        - 6/7 O_{112233}.
+        # O_{iiiijj} is not symmetric under i <-> j, so the i-trace term needs
+        # both O_{iiiijj} and O_{jjjjii}. Table I of arXiv:2510.26738 writes
+        # sum_{i,j>i}, which drops half of them (499 instead of 544 components).
         cov = data3_par['%s-cov-nder_5' % hadron]
         data3_par['%s-PDF-n_6' % hadron] = cov[:,0,0,0,0,0,0,:,:].copy()
         data3_par['%s-PDF-n_6' % hadron] -= 6 * symmetrized_operator(cov, (1,1,2,2,3,3)) / 7
@@ -120,6 +123,7 @@ def add_covariant_and_pdf_operators(data3_par, hadron, nder):
         for mu1 in [1,2,3]:
             for mu2 in range(mu1 + 1, 4):
                 data3_par['%s-PDF-n_6' % hadron] -= 3 * symmetrized_operator(cov, (mu1, mu1, mu1, mu1, mu2, mu2)) / 7
+                data3_par['%s-PDF-n_6' % hadron] -= 3 * symmetrized_operator(cov, (mu2, mu2, mu2, mu2, mu1, mu1)) / 7
                 data3_par['%s-PDF-n_6' % hadron] += 6 * symmetrized_operator(cov, (mu1, mu1, mu2, mu2, 0, 0))
 
 

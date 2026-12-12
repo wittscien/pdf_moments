@@ -9,7 +9,9 @@ def fit_three(params, xR, R, metadata, result):
 
     three_name = '%s'%(params['ensemble'])
     three_dir = '%s'%(params['ensemble'])
-    nflow = len(metadata['tau_list']) - 1
+    tau_list = metadata['tau_list']
+    # Plot only every fifth flow index (and the last one); all flow indices are fitted.
+    plot_taus = {tau for tau in tau_list if tau % 5 == 0} | {tau_list[-1]}
 
     result_3pt_chi2dof = {}
     result_3pt = {}
@@ -23,7 +25,7 @@ def fit_three(params, xR, R, metadata, result):
             result_3pt_chi2dof[k][moment] = {}
             result_3pt[k][moment] = {}
             result_stability[k][moment] = {}
-            for tf in range(nflow + 1):
+            for tf in tau_list:
                 result_3pt_chi2dof[k][moment][tf] = {}
                 result_3pt[k][moment][tf] = {}
                 result_stability[k][moment][tf] = {}
@@ -51,6 +53,8 @@ def fit_three(params, xR, R, metadata, result):
                     result_3pt[k][moment][tf][tsep] = result_good
                     result_stability[k][moment][tf][tsep] = params['stability'][k]
 
+                if tf not in plot_taus:
+                    continue
                 params_plot = dict(params)
                 params_plot['moment'] = moment
                 selected_plot = {'n': {k: fit_range[k][0]}, 'tins': {k: fit_range[k][1]}}

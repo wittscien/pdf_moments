@@ -7,7 +7,7 @@ from multiprocessing import Pool
 #import warnings
 import struct
 from scipy.optimize import least_squares, OptimizeResult
-from scipy.optimize import fsolve
+from scipy.optimize import fsolve, brentq
 from scipy import linalg
 import pickle
 import inputs
@@ -246,7 +246,18 @@ def cal_mass(data,mtype='exp',tau=1):
     #    return data[i] / np.roll(data,-1)[i] - (np.cosh(mef*(params['T']/2-i))/np.cosh(params['m']*(params['T']/2-i))-np.cosh(mef*(params['T']/2-i-1))/np.cosh(params['m']*(params['T']/2-i-1))) / (np.cosh(mef*(params['T']/2-i-tau))/np.cosh(params['m']*(params['T']/2-i-tau))-np.cosh(mef*(params['T']/2-i-1-tau))/np.cosh(params['m']*(params['T']/2-i-1-tau)))
     if (mtype == 'exp') or (mtype == 'Gexp'):
         meff = 1./tau * np.log(data / np.roll(data,-tau))
-    elif (mtype == 'cosh') or (mtype == 'sinh') or (mtype == 'Gcosh') or (mtype == 'Gsinh'):
+    elif mtype == 'cosh':
+        # C(t)/C(t+tau) = cosh(m (T/2-t)) / cosh(m (T/2-t-tau)): exact for one state and a first
+        # difference.  The arccosh of [C(t+tau)+C(t-tau)]/2C(t) is a second difference; for
+        # a m ~ 0.1 its argument is ~1.005 and the noise is amplified (cB211 pion: 5x the error).
+        meff = np.full(T, np.nan)
+        for i in range(T):
+            ratio = data[i] / data[(i + tau) % T]
+            def func(mef):
+                return np.cosh(mef * (T / 2 - i)) / np.cosh(mef * (T / 2 - i - tau)) - ratio
+            if func(1e-8) * func(3.0) < 0:
+                meff[i] = brentq(func, 1e-8, 3.0)
+    elif (mtype == 'sinh') or (mtype == 'Gcosh') or (mtype == 'Gsinh'):
         meff = 1./tau * np.arccosh((np.roll(data,-tau)+np.roll(data,tau))/2/data)
         #meff = np.zeros(data.shape[0])
         #for i in range(data.shape[0]):
@@ -363,7 +374,7 @@ def plot_Z(params,E0_matrix,corrmat,vecs,t0,tv,tech,colors='b',figdir='',sv=''):
     ax[0].set_ylabel(r'$Z$')
     Path('../%s/%s/'%(params['figures'],figdir)).mkdir(parents=True, exist_ok=True)
     plt.savefig('../%s/%s/GEVPZ_%s.pdf'%(params['figures'],figdir,sv),transparent=True)
-    plt.show()
+    show_in_spyder()
 
 
     # 2. The histogram of Z at tv
@@ -378,7 +389,7 @@ def plot_Z(params,E0_matrix,corrmat,vecs,t0,tv,tech,colors='b',figdir='',sv=''):
         ax[n].set_ylim(0, 1)
     Path('../%s/%s/'%(params['figures'],figdir)).mkdir(parents=True, exist_ok=True)
     plt.savefig('../%s/%s/overlap_%s.pdf'%(params['figures'],figdir,sv),transparent=True)
-    plt.show()
+    show_in_spyder()
 
 
 def plot_Aeff(data,params,tau=1,mtype='exp',sv='',tit='',figdir=''):
@@ -520,7 +531,7 @@ def plot_stability(k,fit_num,paramso,selectedo,result,result_chi,tit='',sv='',fi
     plt.tight_layout()
     Path('../%s/%s/'%(params['figures'],figdir)).mkdir(parents=True, exist_ok=True)
     plt.savefig('../%s/%s/stability_%s.pdf'%(params['figures'],figdir,sv),transparent=True)
-    plt.show()
+    show_in_spyder()
 
 
 def plot_stability_ratio(k,fit_num,paramso,selectedo,result,result_chi,tit='',sv='',figdir=''):
@@ -598,7 +609,7 @@ def plot_stability_ratio(k,fit_num,paramso,selectedo,result,result_chi,tit='',sv
 
     Path('../%s/%s/'%(params['figures'],figdir)).mkdir(parents=True, exist_ok=True)
     plt.savefig('../%s/%s/stability_%s.pdf'%(params['figures'],figdir,sv),transparent=True)
-    plt.show()
+    show_in_spyder()
 
 
 def fit_function(x,para,nstates,params,mtype):
@@ -700,8 +711,13 @@ def plot_result(data,paramso,selectedo,result,ans,tau=1,mtype='exp',cylim='no',t
         meff_err[k] = cal_err(meff[k],params['tech'])
         # axes[0].errorbar(x=x,y=data_mean[k],yerr=data_err[k],ls='None',marker='o',color=inputs.clrs[i],mec=inputs.clrs[i],capsize=2,fillstyle='none',label=inputs.labels(k))
         fit_mask = (x >= selected['tmin']) & (x <= selected['tmax'])
-        axes.errorbar(x=x[~fit_mask],y=meff_mean[k][~fit_mask],yerr=meff_err[k][~fit_mask],ls='None',marker='o',color=inputs.clrs[i],mec=inputs.clrs[i],capsize=2,fillstyle='none',alpha=0.1)
-        axes.errorbar(x=x[fit_mask],y=meff_mean[k][fit_mask],yerr=meff_err[k][fit_mask],ls='None',marker='o',color=inputs.clrs[i],mec=inputs.clrs[i],capsize=2,fillstyle='none')
+        # For the folded correlator meff(T/2+j) = meff(T/2-1-j): draw t < T/2 only.
+        shown = x < params['T'] // 2
+        axes.errorbar(x=x[~fit_mask & shown],y=meff_mean[k][~fit_mask & shown],yerr=meff_err[k][~fit_mask & shown],ls='None',marker='o',color=inputs.clrs[i],mec=inputs.clrs[i],capsize=2,fillstyle='none',alpha=0.1)
+        axes.errorbar(x=x[fit_mask & shown],y=meff_mean[k][fit_mask & shown],yerr=meff_err[k][fit_mask & shown],ls='None',marker='o',color=inputs.clrs[i],mec=inputs.clrs[i],capsize=2,fillstyle='none')
+        # Window in units of the typical point error: room above for the approach from excited
+        # states, and enough below that no fitted point leaves the frame.
+        point_err = np.median(meff_err[k][fit_mask & shown])
 
         # Reconstructed
         xx = np.arange(selected['tmin'],selected['tmax'],dt)
@@ -752,9 +768,9 @@ def plot_result(data,paramso,selectedo,result,ans,tau=1,mtype='exp',cylim='no',t
     #     axes[0].set_ylim(cylim)
     # axes[0].set_ylim([recon_corr_mean[-1]-recon_corr_err[-1],recon_corr_mean[0]+recon_corr_err[0]])
     if (mtype != 'Gsinh') and (mtype != 'Gexp') and (mtype != 'Gcosh') and (mtype != 'const'):
-        axes.set_ylim([ans['mean'][len(data)]-ans['err'][len(data)]*3,ans['mean'][len(data)]+ans['err'][len(data)]*10])
+        axes.set_ylim([ans['mean'][len(data)]-4*point_err,ans['mean'][len(data)]+10*point_err])
     else:
-        axes.set_ylim([ans['mean'][0]-ans['err'][0]*9,ans['mean'][0]+ans['err'][0]*30])
+        axes.set_ylim([ans['mean'][0]-ans['err'][0]*90,ans['mean'][0]+ans['err'][0]*300])
     axes.set_xlabel(r'$t$')
     # axes[0].set_ylabel(r'$C(t)$')
     axes.set_ylabel(r'$m_{\mathrm{eff}}$')
@@ -765,7 +781,7 @@ def plot_result(data,paramso,selectedo,result,ans,tau=1,mtype='exp',cylim='no',t
     plt.tight_layout()
     Path('../%s/%s/'%(params['figures'],figdir)).mkdir(parents=True, exist_ok=True)
     plt.savefig('../%s/%s/result_%s.pdf'%(params['figures'],figdir,sv),transparent=True)
-    plt.show()
+    show_in_spyder()
 
 
 def GEVP_sort(method, corrmat_ls, Gseries_list, v_list, t0, tref):

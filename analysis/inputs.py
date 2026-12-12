@@ -7,8 +7,17 @@ import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 
 
-# ETMC data are stored in data/traceless_operators/.
-ETMC_ENSEMBLES = ['cA211', 'cB211', 'cC211']
+# ETMC data are stored in data/traceless_operators/<meson>/<sub-ensemble>/.
+ETMC_ENSEMBLES = ['cA211', 'cB211', 'cC211', 'cD211']
+# Flow branches: 'std' is t/t0 = 0..2.5 (APAP, all hadrons); 'ext' is t/t0 = 2.5..5.0
+# (pion only, half-sum of APAP and APP).
+FLOW_BRANCHES = ['std', 'ext']
+# sqrt(t0) of the ensembles.  With the ETMC lattice spacings below it reproduces the production
+# t0/a^2 = 3.11, 4.23, 6.077 stored in the B, C, D files, and it is the value of the NNLO matching
+# (../flowed_moments_NNLO/matching_settings.json).
+SQRT_T0_FM = 0.1403115626156279
+# SQRT_T0_FM = 0.14389  # earlier analysis: the flow label stored in the standard HDF5 files
+# Lattice spacings: ETMC, arXiv:2206.15084 (PRD 107, 074506), Table VII, f_pi scale setting.
 
 
 def cal_params(args):
@@ -32,15 +41,24 @@ def cal_params(args):
 
     params['srcs'] = {'sp'}
 
+    params['flow_branch'] = args.flow
+    assert params['flow_branch'] in FLOW_BRANCHES
+    branch_dir = {'std': 'main', 'ext': 'ext'}[params['flow_branch']]
+
     params['datadir'] = {}
-    params['datadir']['mydata'] = 'mydata/main'
+    params['datadir']['mydata'] = 'mydata/%s' % branch_dir
     params['datadir']['2pt'] = 'data'
     params['datadir']['3pt'] = 'data'
     params['datadir']['4pt'] = 'data'
-    params['figures'] = 'figures/main'
+    params['figures'] = 'figures/%s' % branch_dir
 
-    params['key_2pt'] = ['pion', 'kaon']
-    params['key_3pt'] = ['pion', 'kaon', 'kaon_s']
+    # Every 3pt hadron has its own configurations, so its 2pt data are read on the same
+    # configurations; kaon_s uses the kaon C2 on the s-insertion configurations.
+    if params['flow_branch'] == 'std':
+        params['key_3pt'] = ['pion', 'kaon', 'kaon_s']
+    else:
+        params['key_3pt'] = ['pion']
+    params['key_2pt'] = list(params['key_3pt'])
 
     if params['ensemble'] == "test":
         params['L'] = 4
@@ -123,110 +141,77 @@ def cal_params(args):
     elif params['ensemble'] == 'cA211':
         params['L'] = 32
         params['T'] = 64
-        params['spacing'] = 0.0922
+        params['spacing'] = 0.09076
+        # params['spacing'] = 0.0922  # earlier analysis
         params['Z_V^l'] = 1
         params['Z_V^s'] = 1
         params['tsep_list'] = [24, 28, 32]
-        exceptional = []
 
     elif params['ensemble'] == 'cB211':
         params['L'] = 48
         params['T'] = 96
-        params['spacing'] = 0.0800
+        params['spacing'] = 0.07957
+        # params['spacing'] = 0.0800  # earlier analysis
         params['Z_V^l'] = 1
         params['Z_V^s'] = 1
         params['tsep_list'] = [28, 32, 36]
-        # Incomplete kaon_s flow data at dt=36.
-        exceptional = [
-            ('cB211b.25.48', 544),
-            ('cB211b.25.48', 568),
-        ]
 
     elif params['ensemble'] == 'cC211':
         params['L'] = 48
         params['T'] = 96
-        params['spacing'] = 0.0684
+        params['spacing'] = 0.06821
+        # params['spacing'] = 0.0684  # earlier analysis
         params['Z_V^l'] = 0.73
         params['Z_V^s'] = 0.73
         params['tsep_list'] = [32, 40, 48]
-        exceptional = []
 
     elif params['ensemble'] == 'cD211':
-        params['L'] = 96
-        params['T'] = 192
-        params['spacing'] = 0.0573
+        params['L'] = 64
+        params['T'] = 128
+        params['spacing'] = 0.05692
+        # params['spacing'] = 0.0569  # ETMC, PRL 134, 131902 (rounded)
         params['Z_V^l'] = 1
         params['Z_V^s'] = 1
-        params['tsep_list'] = [32, 40, 48]
-        exceptional = []
+        params['tsep_list'] = [38, 48, 58]
 
     if etmc:
+        # Configurations are found by reading_etmc and stored in the metadata cache.
         if read2 != 'direct' and read3 != 'direct':
             metadata_file = Path('../%s/corr/%s/metadata_%s.pckl' % (
                 params['datadir']['mydata'], params['ensemble'], params['ensemble']))
             with metadata_file.open('rb') as metadata_stream:
                 params['confs'] = pickle.load(metadata_stream)['confs']
         else:
-            root = Path('../data/traceless_operators')
-            ensembles = sorted(root.glob('%s*' % params['ensemble']))
-            file_labels = {
-                'pion': 'pion_uins',
-                'kaon': 'kaon_uins',
-                'kaon_s': 'kaon_sins',
-            }
+            params['confs'] = {}
+        params['N'] = {hadron: len(confs) for hadron, confs in params['confs'].items()}
+    else:
+        params['N'] = len(params['confs'])
 
-            # The same number in a and b denotes two different configurations.
-            params['confs'] = []
-            for ensemble_dir in ensembles:
-                confs = {}
-                for hadron, file_label in file_labels.items():
-                    files = ensemble_dir.glob('*_%s.h5' % file_label)
-                    confs[hadron] = {
-                        int(file.name.split('_', 1)[0]) for file in files
-                    }
-
-                common_confs = confs['pion'] & confs['kaon'] & confs['kaon_s']
-                for conf in sorted(common_confs):
-                    identity = (ensemble_dir.name, conf)
-                    if identity in exceptional:
-                        continue
-
-                    valid = True
-                    for file_label in file_labels.values():
-                        file = ensemble_dir / ('%04d_%s.h5' % (conf, file_label))
-                        with h5.File(file, 'r') as three_file:
-                            file_dt_list = [int(value) for value in three_file.attrs['dt_list']]
-                            if not all(dt in file_dt_list for dt in params['tsep_list']):
-                                valid = False
-                                break
-
-                            source_names = set(three_file['O4/dt%d' % params['tsep_list'][0]].keys())
-                            for dt in params['tsep_list'][1:]:
-                                source_names &= set(three_file['O4/dt%d' % dt].keys())
-                            if not source_names:
-                                valid = False
-                                break
-
-                    if valid:
-                        params['confs'].append(identity)
-
-    params['N'] = len(params['confs'])
     params['hca'] = 197.3269804 / params['spacing']
+    if etmc:
+        # Flow time in lattice units: t/a^2 = (t/t0) * t0/a^2.
+        params['t0_over_a2'] = (SQRT_T0_FM / params['spacing']) ** 2
 
-    # Binning setting (Nb: N after binning)
-    params['bin'] = True
+    # No binning: every hadron is resampled over its own configurations, so that the covariance
+    # of the fitted points can be estimated from N configurations (preprocess_etmc.resample_lists).
+    params['bin'] = False
+    # Bins per hadron, used only with params['bin'] = True.
     params['Nb'] = 60
-    if not params['bin']: params['Nb'] = params['N']
 
-    # Resampling setting
+    # Resampling setting.  The seed fixes the bootstrap samples and the prior shifts of the
+    # excited-state fit (fit_three_excited.prior_shifts), which are drawn for both techniques.
+    params['seed'] = ETMC_ENSEMBLES.index(params['ensemble']) if etmc else 0
     if params['tech'] == 'jackknife':
+        # One jackknife length for all hadrons and ensembles (the flow and continuum fits combine
+        # them sample by sample) needs the params['Nb'] bins: the hadrons have different N.
+        assert params['bin'], 'jackknife needs params[\'bin\'] = True'
         params['relen'] = params['Nb'] + 1
-    if params['tech'] == 'bootstrap':
+    elif params['tech'] == 'bootstrap':
         params['boots_num'] = 200
         params['Nbs'] = params['boots_num']
-        params['Mbs'] = params['Nb']
-        params['seed'] = ETMC_ENSEMBLES.index(params['ensemble']) if etmc else 0
         params['relen'] = params['boots_num'] + 1
+    else:
+        raise ValueError(params['tech'])
 
     return params
 

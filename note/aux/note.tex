@@ -1,0 +1,1346 @@
+\documentclass[10pt]{article}
+\usepackage{pgm2016}
+\usepackage{amsmath}
+\usepackage{dsfont}
+\usepackage{bm}
+\usepackage{mdframed}
+\usepackage{dcolumn}
+\usepackage{graphicx,amsmath,amssymb,soul,bbm,dcolumn,booktabs, multirow,array,float,enumitem,lmodern,dsfont,microtype,nicefrac,tabularx}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage[
+    left=1cm,
+    right=1cm,
+    top=2cm,
+    bottom=2cm,
+    marginparwidth=8cm]{geometry}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\definecolor{Green}{RGB}{0,120,0}
+\colorlet{green}{Green}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\lhead[\tiny \rightmark]{\rightmark}
+\rhead{\bf \nameref{toc}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% REFS COLORS -- https://www.overleaf.com/project/5f51f95f9556910001a94565
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    urlcolor=blue,
+    linkcolor = blue,
+    urlcolor  = blue,
+    citecolor = blue,
+    anchorcolor = blue}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{cleveref} %use \cref{}
+    \crefformat{figure}{Fig.~#2#1#3}
+    \crefformat{table}{Tab.~#2#1#3}
+    \crefformat{equation}{Eq.~(#2#1#3)}
+    \crefformat{section}{Sect.~#2#1#3}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newmdtheoremenv{boxtheorem}{Note}
+\renewcommand{\Re}{{\rm Re}}
+\renewcommand{\Im}{{\rm Im}}
+\newcommand{\MeV}{{\rm MeV}}
+\newcommand{\GeV}{{\rm GeV}}
+\newcommand{\fm}{{\rm fm}}
+% New changes are wrapped in the revised environment, which colours them \revisioncolor; the
+% 2026-12 revision was accepted on 2026-12-12 and is no longer marked.
+\newcommand{\revisioncolor}{red}
+\newenvironment{revised}{\color{\revisioncolor}}{}
+% LaTeX resets the color in floats and captions; marked floats start with \revisedfloat.
+% Captions come from the \@makecaption of pgm2016.sty, subcaptions from the caption package.
+\makeatletter
+% Table captions above the table.
+\captionsetup[table]{position=top}
+\newcommand{\revisedfloat}{\color{\revisioncolor}\captionsetup{font={color=\revisioncolor}}%
+  \let\revised@makecaption\@makecaption
+  \long\def\@makecaption##1##2{\color{\revisioncolor}\revised@makecaption{##1}{##2}}}
+\makeatother
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\com}[2]{
+    {
+    \color{red}
+    {[!]}{\footnote{{\color{red}{#2}~~(#1)}}}
+    }
+}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\circplus}{\mathbin{\ooalign{$\oplus$\cr\hidewidth$\circ$\hidewidth}}}
+\title{PDF moments}
+\author{
+~\\
+\name Haobo Yan (\begin{CJK*}{UTF8}{gbsn}燕浩波\end{CJK*})
+\email haobo@stu.pku.edu.cn \\
+\addr Institute of Theoretical Physics, School of Physics, Peking University
+}
+\firstpageno{1}
+\allowdisplaybreaks
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tikzset{global scale/.style={
+    scale=#1,
+    every node/.append style={scale=#1}
+  }
+}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Time-circle sketches (Sec. spectral).  \circlepanel arguments: x shift; state on the arc
+% source-operator, operator-sink, and the long arc (g/G ground, e excited, X, v vacuum; G = no
+% label and no arrow, for a short arc); operator angle; halo radius (sqrt(8t)); text below the
+% panel.  Source at 20 deg (right), sink at 160 deg (left), time runs counterclockwise.
+\definecolor{tcGround}{HTML}{3E5C76}
+\definecolor{tcExcited}{HTML}{B07A4F}
+\definecolor{tcX}{HTML}{6A8D73}
+\definecolor{tcVac}{HTML}{A3A3A3}
+\definecolor{tcOp}{HTML}{2B2B2B}
+\newcommand{\Lg}{\textcolor{tcGround}{$h_0$}}
+\newcommand{\LG}{}
+\newcommand{\Le}{\textcolor{tcExcited}{$h_1$}}
+\newcommand{\LX}{\textcolor{tcX}{$X$}}
+\newcommand{\Lv}{\textcolor{tcVac!70!black}{$\Omega$}}
+\tikzset{
+  tc picture/.style={every node/.append style={text=black!85}},
+  tc hadron/.style={draw=#1, line width=1.4pt, line cap=round,
+    postaction={decorate, decoration={markings, mark=at position 0.55 with {\arrow[#1]{Stealth[length=4.5pt, width=4.5pt]}}}}},
+  tc vacuum/.style={draw=tcVac, line width=0.6pt, dash pattern=on 2pt off 1.6pt,
+    postaction={decorate, decoration={markings, mark=at position 0.5 with {\arrow[tcVac, solid]{Stealth[length=3.8pt, width=3.8pt]}}}}},
+  tc st g/.style={tc hadron=tcGround},
+  tc st G/.style={draw=tcGround, line width=1.4pt, line cap=round},
+  tc st e/.style={tc hadron=tcExcited}, tc st X/.style={tc hadron=tcX}, tc st v/.style={tc vacuum},
+  tc ins/.style={circle, fill=black!80, draw=white, line width=0.6pt, inner sep=1.5pt},
+  tc op/.style={diamond, fill=tcOp, draw=white, line width=0.6pt, inner sep=1.9pt},
+  tc lab/.style={font=\footnotesize}}
+\newcommand{\circlepanel}[7]{%
+  \begin{scope}[xshift=#1]
+    \def\R{1.05}
+    \shade[inner color=black!16, outer color=white] (#5:\R) circle (#6);
+    \draw[tc st #2] (20:\R) arc (20:#5:\R);
+    \draw[tc st #3] (#5:\R) arc (#5:160:\R);
+    \draw[tc st #4] (160:\R) arc (160:380:\R);
+    \node[tc lab] at ({(20+#5)/2}:\R+0.33) {\csname L#2\endcsname};
+    \node[tc lab] at ({(#5+160)/2}:\R+0.33) {\csname L#3\endcsname};
+    \node[tc lab] at (270:\R+0.3) {\csname L#4\endcsname};
+    \node[tc ins] at (20:\R) {};
+    \node[tc ins] at (160:\R) {};
+    \node[tc op] at (#5:\R) {};
+    \node[tc lab] at (20:\R+0.36) {$O^\dagger$};
+    \node[tc lab] at (160:\R+0.33) {$O$};
+    \node[tc lab] at (#5:\R-0.4) {$O_n$};
+    \node[font=\scriptsize, align=center] at (0,-2.2) {#7};
+  \end{scope}}
+\newcommand{\Lb}{\textcolor{tcGround}{$\bar h_0$}}
+\newcommand{\LB}{\textcolor{tcExcited}{$\bar h_1$}}
+\tikzset{tc st b/.style={tc hadron=tcGround}, tc st B/.style={tc hadron=tcExcited}}
+% Operator on the outer arc.  Arguments: x shift; state on the arc source-sink (top), sink-operator,
+% and operator-source; operator angle (180..380); halo radius; text below the panel.
+\newcommand{\circlepanelout}[7]{%
+  \begin{scope}[xshift=#1]
+    \def\R{1.05}
+    \shade[inner color=black!16, outer color=white] (#5:\R) circle (#6);
+    \draw[tc st #2] (20:\R) arc (20:160:\R);
+    \draw[tc st #3] (160:\R) arc (160:#5:\R);
+    \draw[tc st #4] (#5:\R) arc (#5:380:\R);
+    \node[tc lab] at (90:\R+0.3) {\csname L#2\endcsname};
+    \node[tc lab] at ({(160+#5)/2}:\R+0.33) {\csname L#3\endcsname};
+    \node[tc lab] at ({(#5+380)/2}:\R+0.33) {\csname L#4\endcsname};
+    \node[tc ins] at (20:\R) {};
+    \node[tc ins] at (160:\R) {};
+    \node[tc op] at (#5:\R) {};
+    \node[tc lab] at (20:\R+0.36) {$O^\dagger$};
+    \node[tc lab] at (160:\R+0.33) {$O$};
+    \node[tc lab] at (#5:\R-0.4) {$O_n$};
+    \node[font=\scriptsize, align=center] at (0,-2.2) {#7};
+  \end{scope}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+\maketitle
+{\footnotesize
+\tableofcontents\label{toc}
+}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+\clearpage
+
+\section{Introduction}
+From [Francis] POS 2024. Moments of PDFs are related to hadronic matrix elements of local operators. In the non-singlet case, the dominant contribution at large $4$-momentum transfer to the nucleon, $Q^2=-q^2$, as seen in DIS experiments, comes from twist-2 operators
+\begin{equation}
+O_n^{rs}(x) = O^{rs}_{\left\{\mu_1 \cdots \mu_n\right\}}(x) = \bar{\psi}^r(x) \gamma_{\left\{ \mu_1 \right.} \overleftrightarrow{\nabla}_{\mu_2} \cdots \overleftrightarrow{\nabla}_{\left. \mu_n \right\}} \psi^s(x),
+\label{eq:t2}
+\end{equation}
+where $\left\{ \mu_1 \cdots \mu_n\right\}$ indicates normalized symmetrization over the Lorentz indices
+\begin{equation}
+O^{rs}_{\{\mu_1 \cdots \mu_n\}}=\frac{1}{n!}\sum_{\sigma\in\text{permutations}}O^{rs}_{\mu_{\sigma(1)}...\mu_{\sigma(n)}}.
+\label{eq:sym}
+\end{equation}
+To avoid complications with mixing with gluonic operators, we focus on the non-singlet case $r \neq s$.
+For unpolarized targets, these operators are directly related to the moments of PDFs of the hadron $h$ 
+\begin{equation}
+\langle h(p)| \widehat{O}_n |h(p) \rangle = 2
+\left( p_{\mu_1} \cdots p_{\mu_n} - \text{trace~terms}\right) \langle x^{n-1} \rangle_h(\mu),
+\label{eq:matrix}
+\end{equation}
+where $\widehat{O}_n$ denotes the twist-2 operators with trace terms subtracted. The energy scale $\mu$ represents the renormalization scale of the local operators~\eqref{eq:t2}.
+
+The flowed operators are defined as
+\begin{equation}
+O_n^{rs}(x) = O^{rs}_{\left\{\mu_1 \cdots \mu_n\right\}}(x) = \mathring{\bar{\chi}}^r(x) \gamma_{\left\{ \mu_1 \right.} \overleftrightarrow{\nabla}_{\mu_2} \cdots \overleftrightarrow{\nabla}_{\left. \mu_n \right\}} \mathring{\chi}^s(x),
+\label{eq:flowed_t2}
+\end{equation}
+where we use the ringed fields ${\mathring{\chi}}$ and ${\mathring{\bar{\chi}}}$, defined by the gauge-invariant condition
+\begin{equation}
+\langle \mathring{\bar{\chi}}(x,t) \overleftrightarrow{\slashed{\nabla}} \mathring{\chi}(x,t) \rangle = - \frac{N_c}{(4 \pi)^2 t^2}.
+\end{equation}
+It is regularization independent and can be adopted both in perturbation theory and non-perturbatively in lattice QCD simulations.
+
+After taking the continuum limit at a fixed flow time $t > 0$, the physical renormalized matrix element at $t = 0$ can be determined using the short flow time expansion. Generally, the SFTX for twist-2 operators $O_n(x,t)$ includes power-divergent terms, where the divergence depends on the dimensions of the operator and those of the lower-dimensional operators with the same symmetry properties. These terms, however, are classified according to continuum O($4$) symmetry. Traceless operators with symmetrized Lorentz indices belong to an irreducible representation of $\mathrm{O}(4)$, and as a result, their SFTX reads
+\begin{equation}
+\widehat{\mathring{O}}_n^{rs}(t) = c_n(t,\mu)\widehat{O}_{n,\mathrm{MS}}^{rs}(\mu) + \cdots,
+\label{eq:sftx}
+\end{equation}
+where contributions at $t = 0$ come exclusively from the corresponding traceless operators, which are directly related to the moments of PDFs. The operator $\widehat{\mathring{O}}_n^{rs}(t)$ is defined as Eq,~\eqref{eq:flowed_t2}, using ringed fermion fields, and the operator at $t=0$ is renormalized in the same scheme adopted for the calculation of the matching coefficients, $c_n(t,\mu)$.
+
+The traceless operators {\color{\revisioncolor}up to $n=6$} are {\color{\revisioncolor}($\mathring{O}_{\{\cdots\}}$ is the symmetrization of Eq.~\eqref{eq:sym}, $i,j,k\in\{1,2,3\}$)}
+\begin{align}
+\widehat{\mathring{O}}_{n=2}&=\mathring{O}_{44}-\frac{1}{3}\sum_{i=1}^3\mathring{O}_{ii},\notag\\
+\widehat{\mathring{O}}_{n=3} &= \mathring{O}_{444}-\frac{1}{3}\sum_{i=1}^3(\mathring{O}_{ii4}+\mathring{O}_{i4i}+\mathring{O}_{4ii}), \notag\\
+\widehat{\mathring{O}}_{n=4} &= \mathring{O}_{4444}+\frac{1}{5}\sum_{i=1}^3 \mathring{O}_{iiii}+\frac{1}{15}\sum_{i,j=1,j>i}^3 (\mathring{O}_{iijj}+\mathring{O}_{ijij}+\mathring{O}_{ijji}+\mathring{O}_{jjii}+\mathring{O}_{jiji}+\mathring{O}_{jiij}) \notag\\
+&-\frac{1}{3}\sum_{i=1}^3 (\mathring{O}_{ii44}+\mathring{O}_{i4i4}+\mathring{O}_{i44i}+\mathring{O}_{44ii}+\mathring{O}_{4i4i}+\mathring{O}_{4ii4}),\notag\\
+\color{\revisioncolor}\widehat{\mathring{O}}_{n=5} &\color{\revisioncolor}= \mathring{O}_{44444}-\frac{10}{3}\sum_i\mathring{O}_{\{ii444\}}+2\sum_{i<j}\mathring{O}_{\{iijj4\}}+\sum_i\mathring{O}_{\{iiii4\}},\notag\\
+\color{\revisioncolor}\widehat{\mathring{O}}_{n=6} &\color{\revisioncolor}= \mathring{O}_{444444}-5\sum_i\mathring{O}_{\{ii4444\}}+6\sum_{i<j}\mathring{O}_{\{iijj44\}}+3\sum_i\mathring{O}_{\{iiii44\}}-\frac{6}{7}\mathring{O}_{\{112233\}}-\frac{3}{7}\sum_{i\neq j}\mathring{O}_{\{iiiijj\}}-\frac{1}{7}\sum_i\mathring{O}_{\{iiiiii\}}.
+\label{eq:traceless}
+\end{align}
+The sum over $\mathring{O}_{\{iiiijj\}}$ runs over all six ordered pairs $i\neq j$, because $\mathring{O}_{\{iiiijj\}}\neq\mathring{O}_{\{jjjjii\}}$.  Table~I of arXiv:2510.26738 writes $\sum_{i,j>i}$ here, which keeps only three of the six terms.
+
+Using Lorentz symmetry and converting to a Euclidean metric the parametrization of the matrix elements is then given by 
+\begin{equation}
+\begin{aligned}
+A^{\mathrm{MS}}_{n=2}(\mu) & =-2 m_\pi^2 \langle {x}^{\mathrm{MS}}(\mu) \rangle, \\ 
+A^{\mathrm{MS}}_{n=3}(\mu) & =~2 m_\pi^3 \langle {x^2}^{\mathrm{MS}}(\mu) \rangle, \\
+A^{\mathrm{MS}}_{n=4}(\mu) & =- 2 m_\pi^4 \langle {x^3}^{\mathrm{MS}}(\mu) \rangle.
+\end{aligned}
+\end{equation}
+
+The matching coefficients at NLO reads
+\begin{equation}
+c_n(t,\mu) =  1 + \frac{\bar{g}^2(\mu)}{(4 \pi)^2}c_n^{(1)}(t,\mu) + 
+O(\bar{g}^4).
+\label{eq:cn_1l}
+\end{equation}
+where $\bar{g}^2(\mu)$ is the renormalized strong coupling in the $\mathrm{MS}$ scheme. The one-loop coefficient is given by
+\begin{equation}
+c_n^{(1)}(t,\mu) = C_F \left[ \gamma_n \log \left(8 \pi \mu^2 t \right) + B_n\right],
+\label{eq:matching_1l}
+\end{equation}
+where $\gamma_n = 1 + 4 \sum_{j=2}^n \frac{1}{j} - \frac{2}{n(n+1)}$ and the finite part is given by 
+\begin{equation}
+\begin{aligned}
+B_n &= \frac{4}{n(n+1)} + 4 \frac{n-1}{n}\log 2 + \frac{2-4 n^2}{n(n+1)}\gamma_E - \frac{2}{n(n+1)}\psi(n+2) + \frac{4}{n}\psi(n+1) - 4 \psi(2) \nonumber \\
+&- 4 \sum_{j=2}^n \frac{1}{j(j-1)} \frac{1}{2^j} \phi(1/2,1,j) - \log \left(432\right) \\
+B_n &= \frac{2-4n^2(n+2)}{n(n+1)^2} + \frac{2(2n+1)}{n(n+1)}H_n - \frac{4}{n} \log(2) - 3 \log(3) - 4 \sum_{j=2}^n \frac{1}{j(j-1)} \frac{1}{2^j} \phi(1/2,1,j),
+\end{aligned}
+\label{eq:finite}
+\end{equation} 
+where $\phi(z,s,a)$ is the Lerch transcendent and $\psi(z)$ is the digamma functionm and $H_n$ is the harmonic number.
+
+The same matching coefficients in the $\overline{\mathrm{MS}}$ scheme are obtained with the substitution $\mu^2\rightarrow \mu^2 e^{\gamma_E}/4\pi$.
+
+Ratios of flowed correlators with the same number of fermion fields can be analyzed. For example, using the second moment, $\langle x \rangle_{\mathrm{MS}}$, as an input observable, we can determine all the other moments with
+\begin{equation}
+\langle x^{n-1} \rangle^{\mathrm{MS}}_h(\mu) = 
+\langle x \rangle^{\mathrm{MS}}_h(\mu)
+\frac{c_{2}(t,\mu)}{c_n(t,\mu)} R_n^h(t),
+\label{eq:ratio_n2}
+\end{equation}
+where the ratios 
+\begin{equation}
+R_n^h(t) = \frac{\langle x^{n-1} \rangle_{h}(t)}{\langle x\rangle_{h}(t)},
+\quad n>2,
+\label{eq:Rn}
+\end{equation}
+are computed with bare fields and have a finite continuum limit.
+
+
+
+\section{Contractions}
+\subsection{Two-point functions}
+\label{sec:twopoint}
+For two-point functions,
+\begin{equation}
+C^2(t_x;0) = \sum_{\vec{x}} \langle O (x) O^{\dagger}(0) \rangle = \sum_{\vec{x}}
+\raisebox{-0.32\height}{\begin{tikzpicture}
+    \node[label = left:{\scriptsize $\bar{d} \Omega u(x)$}, inner sep=0pt] (sink1) at (0, 0) {};
+    \node[label = right:{\scriptsize $\eta^4_{\Gamma} \bar{u} \Gamma d(0)$}, inner sep=0pt] (source1) at (1.618, 0) {};
+    \draw[thin, -Stealth, out=150, in=30] (source1) to (sink1);
+    \draw[thin, -Stealth, out=330, in=210] (sink1) to (source1);
+    \node[font = \scriptsize, anchor = south] at (0.809, 0.15) {u};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.35) {d};
+\end{tikzpicture}},
+\end{equation}
+where the interpolator $O(x) = \bar{d}(x) \Omega u(x)$ and $O^{\dagger}(x) = \eta^4_{\Gamma} \bar{u}(x) \Gamma d(x)$. Therefore,
+\begin{equation}
+\begin{aligned}
+    C^2(t_x;0) &= -\eta^4_{\Gamma} \sum_{\vec{x}} \operatorname{Tr} [\Gamma S_d(0;x) \Omega S_u(x;0)] \\
+    &= -\eta^4_{\Gamma} \sum_{\vec{x}} \operatorname{Tr} [\Gamma \gamma_5 S_u^{\dagger}(x;0) \gamma_5 \Omega S_u(x;0)] \\
+    &\xrightarrow{\pi} \sum_{\vec{x}} \sum_{\beta \alpha ba} |S_u(x;0)_{\substack{\beta\alpha \\ ba}}|^2,
+\end{aligned}
+\end{equation}
+where for pion the minus signs from daggering and trace canceled. We have also respected the twisted-mass light flavor.
+
+
+
+\subsection{Three-point functions}
+Moments of PDFs are related to the connected 3-point function, projected to vanishing spatial momentum. For $\pi^-$ it is given by 
+\begin{equation}
+C_{\pi,n}^3(t_x;t_y;0|t_f) = \sum_{\vec{y}\vec{x}} \langle O (x) \widehat{\mathring{O}}_n(y|t_f) O^{\dagger}(0) \rangle = 
+\sum_{\vec{x}}
+\raisebox{-0.32\height}{\begin{tikzpicture}
+    \node[label = left:{\scriptsize $\bar{d} \Omega u(x)$}, inner sep=0pt] (sink1) at (0, 0) {};
+    \node[label = right:{\scriptsize $\eta^4_{\Gamma} \bar{u} \Gamma d(0)$}, inner sep=0pt] (source1) at (1.618, 0) {};
+    \node[star, star points=5, star point ratio=2.25, draw=black, fill=black!50, inner sep=0pt, minimum size=2mm] (ins1) at (0.809, 0.25) {};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.15) {y};
+    \draw[thin, -Stealth, out=150, in=30] (source1) to (sink1);
+    \draw[thin, -Stealth, out=330, in=210] (sink1) to (source1);
+    \node[font = \scriptsize, anchor = south] at (1.618*0.25, 0.12) {u};
+    \node[font = \scriptsize, anchor = south] at (1.618*0.75, 0.12) {u};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.35) {d};
+\end{tikzpicture}}.
+\end{equation}
+For $K^+$ with $u$ insertion, it is
+\begin{equation}
+C_{K,u,n}^3(t_x;t_y;0|t_f) = \sum_{\vec{x}}
+\raisebox{-0.32\height}{\begin{tikzpicture}
+    \node[label = left:{\scriptsize $\bar{s} \Omega u(x)$}, inner sep=0pt] (sink1) at (0, 0) {};
+    \node[label = right:{\scriptsize $\eta^4_{\Gamma} \bar{u} \Gamma s(0)$}, inner sep=0pt] (source1) at (1.618, 0) {};
+    \node[star, star points=5, star point ratio=2.25, draw=black, fill=black!50, inner sep=0pt, minimum size=2mm] (ins1) at (0.809, 0.25) {};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.15) {y};
+    \draw[thin, -Stealth, out=150, in=30] (source1) to (sink1);
+    \draw[thin, -Stealth, out=330, in=210] (sink1) to (source1);
+    \node[font = \scriptsize, anchor = south] at (1.618*0.25, 0.12) {u};
+    \node[font = \scriptsize, anchor = south] at (1.618*0.75, 0.12) {u};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.35) {s};
+\end{tikzpicture}}.
+\end{equation}
+For kaons, we use OS action. The minimal change is from $\pi^-$ to $K^+$, namely changing down to strange quark. For 2pt, the down quark from sink to source was up quark from source to sink and g5-daggered, for kaon it should use the strange quark mass, but the upper component of the doublet (pretend to be a charm quark) $S_{sup}$.
+
+For 3pt with $u$ insertion, the sequential propagator is instead of $\Sigma \sim S_d S_u$ but $\Sigma \sim S_d S_{sup}$. The real strange propagator is never used in this calculation.
+
+For $s$ insertion, it is 
+\begin{equation}
+C_{K,s,n}^3(t_x;t_y;0|t_f) = \sum_{\vec{x}}
+\raisebox{-0.32\height}{\begin{tikzpicture}
+    \node[label = left:{\scriptsize $\bar{s} \Omega u(x)$}, inner sep=0pt] (sink1) at (0, 0) {};
+    \node[label = right:{\scriptsize $\eta^4_{\Gamma} \bar{u} \Gamma s(0)$}, inner sep=0pt] (source1) at (1.618, 0) {};
+    \node[star, star points=5, star point ratio=2.25, draw=black, fill=black!50, inner sep=0pt, minimum size=2mm] (ins1) at (0.809, -0.25) {};
+    \node[font = \scriptsize, anchor = south] at (0.809, -0.25) {y};
+    \draw[thin, -Stealth, out=150, in=30] (source1) to (sink1);
+    \draw[thin, -Stealth, out=330, in=210] (sink1) to (source1);
+    \node[font = \scriptsize, anchor = south] at (1.618*0.25, -0.25) {s};
+    \node[font = \scriptsize, anchor = south] at (1.618*0.75, -0.25) {s};
+    \node[font = \scriptsize, anchor = south] at (0.809, 0.19) {u};
+\end{tikzpicture}}.
+\end{equation}
+
+The twist-2 operators for generic $n$ and generic Lorentz indices are $\mathring{\bar{\chi}}^u(y|t_f) \Gamma_n \mathring{\chi}^u(y|t_f)$ denoted with $\Gamma_n(y|t_f) = \gamma_{\mu_1} \overleftrightarrow{\nabla}_{\mu_2} \cdots \overleftrightarrow{\nabla}_{\mu_n}$.
+
+Therefore,
+\begin{equation}
+    C_{\pi,n}^3(t_x;t_y;0|t_f) = -\eta^4_{\Gamma} \sum_{\vec{y}\vec{x}} \operatorname{Tr} [\Gamma S_d(0;x) \Omega (\sum_{w} S_u(x;w) K^{\dagger}(y;w|t_f;0)) \Gamma_n(y,t_f) (\sum_{v} K(y;v|t_f;0) S_u(v;0)) ].
+\end{equation}
+\begin{equation}
+    C_{K,s,n}^3(t_x;t_y;0|t_f) = -\eta^4_{\Gamma} \sum_{\vec{y}\vec{x}} \operatorname{Tr} [\Gamma (\sum_{w} S_s(0;w) K^{\dagger}(y;w|t_f;0)) \Gamma_n(y,t_f) (\sum_{v} K(y;v|t_f;0) S_s(v;x)) \Omega S_u(x;0) ].
+\end{equation}
+Define the flowed propagator
+\begin{equation}
+    S_u(y;0|t_f;0) = \sum_{v} K(y;v|t_f;0) S_u(v;0).
+\end{equation}
+Define the sequential propagator
+\begin{equation}
+    \Sigma_{t_s}^{du}(y;0) = \sum_{\vec{x}} S_d(y;x) \Omega S_u(x;0),
+\end{equation}
+which is solved from the sequential source $\phi = \Omega S_u(x;0) \delta_{t_s t_x}$. The sequestial propagator could be forward-flowed,
+\begin{equation}
+    \Sigma_{t_s}^{du}(y;0|t_f) = \sum_{w} K(y;w|t_f;0) \Sigma^{t_s}(w;0) = \sum_{w\vec{x}} K(y;w|t_f;0) S_d(w;x) \Omega S_u(x;0),
+\end{equation}
+and reverted,
+\begin{equation}
+\begin{aligned}
+    \Sigma_{t_s}^{du\dagger}(y;0|t_f) &= \sum_{w\vec{x}} S_u^{\dagger}(x;0) \Omega^{\dagger} S_d^{\dagger}(w;x) K^{\dagger}(y;w|t_f;0) \\
+    &= \sum_{w\vec{x}} \gamma_5 S_d(0;x) \gamma_5 \Omega^{\dagger} \gamma_5 S_u(x;w) \gamma_5 K^{\dagger}(y;w|t_f;0) \\
+    &= \eta^5_{\Omega} \sum_{w\vec{x}} \gamma_5 S_d(0;x) \Omega S_u(x;w) K^{\dagger}(y;w|t_f;0) \gamma_5.
+\end{aligned}
+\end{equation}
+The last step is because GF cannot see Dirac.
+
+As a result, for pion,
+\begin{equation}
+\begin{aligned}
+    C_{\pi,n}^3(t_x;t_y;0|t_f) &= -\eta^4_{\Gamma} \eta^5_{\Omega} \sum_{\vec{y}} \operatorname{Tr} [\Gamma \gamma_5 \Sigma_{t_s}^{du\dagger}(y;0|t_f) \gamma_5 \Gamma_n(y,t_f) S_u(y;0|t_f;0) ] \\
+    &\xrightarrow{\pi} \sum_{\vec{y}} \operatorname{Tr} [\Sigma_{t_s}^{du\dagger}(y;0|t_f) \gamma_5 \Gamma_n(y,t_f) S_u(y;0|t_f;0) ].
+\label{eq:3pt}
+\end{aligned}
+\end{equation}
+
+For kaon with $s$ insertion, we revert the other propagator,
+\begin{equation}
+    S_{s^+}^{\dagger}(y;0|t_f;0) = \sum_{v} S_{s^+}^{\dagger}(v;0) K^{\dagger}(y;v|t_f;0) = \sum_{v} \gamma_5 S_s(0;v) \gamma_5 K^{\dagger}(y;v|t_f;0).
+\end{equation}
+
+
+\begin{equation}
+\begin{aligned}
+    C_{K,s,n}^3(t_x;t_y;0|t_f) &= -\eta^4_{\Gamma} \sum_{\vec{y}} \operatorname{Tr} [\Gamma \gamma_5 S_{s^+}^{\dagger}(y;0|t_f;0) \gamma_5 \Gamma_n(y,t_f) \Sigma_{t_s}^{su}(y;0|t_f) ] \\
+    &\xrightarrow{K} \sum_{\vec{y}} \operatorname{Tr} [S_{s^+}^{\dagger}(y;0|t_f;0) \gamma_5 \Gamma_n(y,t_f) \Sigma_{t_s}^{su}(y;0|t_f) ].
+\label{eq:3pt-kaon-s}
+\end{aligned}
+\end{equation}
+
+
+
+\subsection{Three-point functions with non-local insertions}
+From the coupled-channel $D\pi$ project, we have the definition of the covariant derivatives,
+\begin{equation}
+\begin{aligned}
+    O_{\Gamma \nabla_{\mu}}(\vec{p}, t) &= \sum_{\vec{x}} \bar{\phi}(\vec{x}) \Gamma \overleftrightarrow{\nabla}_{\mu} \psi(\vec{x}) \operatorname{e}^{-i\vec{p}\cdot\vec{x}} \\
+    &\equiv \sum_{\vec{x} \vec{y}} \bar{\phi}(\vec{x}) \Gamma \overleftrightarrow{\nabla}_{\mu}(\vec{x}, \vec{y}) \psi(\vec{y}) \operatorname{e}^{-i\vec{p}\cdot\vec{v}} \\
+    &\equiv \frac{1}{2} \sum_{\vec{x} \vec{y}} \bar{\phi}(\vec{x}) \Gamma \overrightarrow{\nabla}_{\mu}(\vec{x}, \vec{y}) \psi(\vec{y}) \operatorname{e}^{-i\vec{p}\cdot\vec{x}} - \bar{\phi}(\vec{x}) \Gamma \overleftarrow{\nabla}_{\mu}(\vec{x}, \vec{y}) \psi(\vec{y}) \operatorname{e}^{-i\vec{p}\cdot\vec{y}} \\
+    &= \frac{1}{4} \sum_{\vec{x}} \left[ \bar{\phi}(\vec{x}) \Gamma U_{\mu}(\vec{x}) \psi(\vec{x}+\hat{\mu}) - \bar{\phi}(\vec{x}) \Gamma U_{\mu}^{\dagger}(\vec{x}-\hat{\mu}) \psi(\vec{x}-\hat{\mu}) \right. \\
+    &\left. - \bar{\phi}(\vec{x}+\hat{\mu}) \Gamma U_{\mu}^{\dagger}(\vec{x})\psi(\vec{x}) + \bar{\phi}(\vec{x}-\hat{\mu}) \Gamma U_{\mu}(\vec{x}-\hat{\mu}) \psi(\vec{x}) \right] \operatorname{e}^{-i\vec{p}\cdot\vec{x}} \\
+    &\equiv \frac{1}{4} \sum_{\vec{x}} \left[ O_{\Gamma \nabla_{\mu}}^1(\vec{x}, t) + O_{\Gamma \nabla_{\mu}}^2(\vec{x}, t) + O_{\Gamma \nabla_{\mu}}^3(\vec{x}, t) + O_{\Gamma \nabla_{\mu}}^4(\vec{x}, t) \right]. \\
+\end{aligned}
+\end{equation}
+
+If $\vec{p}=0$ and $\mu \neq t$,
+\begin{equation}
+    O_{\Gamma \nabla_{i}}(\vec{p}, t) = \frac{1}{2} \sum_{\vec{x}} \left[ O_{\Gamma \nabla_{\mu}}^1(\vec{x}, t) + O_{\Gamma \nabla_{\mu}}^2(\vec{x}, t) \right],
+\end{equation}
+but if $\mu = t$, we can get the other two terms by shifting, \textit{i.e.}
+\begin{equation}
+\begin{aligned}
+    O_{\Gamma \nabla_{t}}(\vec{0}, t) &= \frac{1}{4} \sum_{\vec{x}} \left[ O_{\Gamma \nabla_{t}}^1(\vec{x}, t) + O_{\Gamma \nabla_{t}}^2(\vec{x}, t) + O_{\Gamma \nabla_{t}}^3(\vec{x}, t) + O_{\Gamma \nabla_{t}}^4(\vec{x}, t) \right] \\
+    &= \frac{1}{4} \sum_{\vec{x}} \left[ O_{\Gamma \nabla_{t}}^1(\vec{x}, t) + O_{\Gamma \nabla_{t}}^2(\vec{x}, t) + O_{\Gamma \nabla_{t}}^2(\vec{x}, t+1) + O_{\Gamma \nabla_{t}}^1(\vec{x}, t-1) \right]. \\
+\end{aligned}
+\end{equation}
+
+Instead of calculating the desired three-point function from brute-force, we could then define
+\begin{equation}
+    C_{\mu_1 \cdots \mu_n}^{3, d_2 \cdots d_n}(t_x;t_y;0|t_f) = \sum_{\vec{y}\vec{x}} \langle O (x) \mathring{Q}_{\mu_1 \cdots \mu_n}^{d_2 \cdots d_n}(y|t_f) O^{\dagger}(0) \rangle,
+\end{equation}
+where the auxiliary operator
+\begin{equation}
+    \mathring{Q}_{\mu_1 \cdots \mu_n}^{d_2 \cdots d_n}(y|t_f) = \mathring{\bar{\chi}}^u(y|t_f) \gamma_{\mu_1} V_{\mu_2}^{d_2}(y) V_{\mu_3}^{d_3}(y+d_2\hat{\mu}_2) \cdots V_{\mu_n}^{d_n} (y + \sum_{m=2}^{n-1}d_m \hat{\mu}_m|t_f) \mathring{\chi}^u(y + \sum_{m=2}^n d_m \hat{\mu}_m|t_f),
+\end{equation}
+and I have defined
+\begin{equation}
+\begin{aligned}
+    V_{\mu}^{1}(y) &= U_{\mu}(y), \\
+    V_{\mu}^{-1}(y) &= -U_{-\mu}(y) = - U_{\mu}^{\dagger}(y-\hat{\mu}), \\
+\end{aligned}
+\end{equation}
+where I have used $U_{-\mu}(x) \equiv U_{\mu}^{\dagger}(x-\hat{\mu})$. Contracting, we get from Eq.~\ref{eq:3pt},
+\begin{equation}
+\begin{aligned}
+    C_{\mu_1 \cdots \mu_n}^{3, d_2 \cdots d_n}(t_x;t_y;0|t_f) &= -\eta^4_{\Gamma} \eta^5_{\Omega} \sum_{\vec{y}} \operatorname{Tr} [\Gamma \gamma_5 \Sigma_{t_s}^{du\dagger}(y;0|t_f) \gamma_5 \left[ \gamma_{\mu_1} V_{\mu_2}^{d_2}(y) V_{\mu_3}^{d_3}(y+d_2\hat{\mu}_2) \cdots V_{\mu_n}^{d_n}(y + \sum_{m=2}^{n-1} d_m \hat{\mu}_m) \right] S_u(y + \sum_{m=2}^n d_m \hat{\mu}_m;0|t_f;0) ]. \\
+\end{aligned}
+\end{equation}
+The desired three-point function could be assembled from $C_{\mu_1 \cdots \mu_n}^{3, d_2 \cdots d_n}(t_x;t_y|t_f)$ by
+\begin{equation}
+    C_n^3(t_x;t_y;0|t_f) = \frac{1}{2^{n-1}} \frac{1}{2^{w_t}} \sum_{d_2 \cdots d_n \in \{1,-1\}} \sum_{k=0}^{w_t} C_{w_t}^k C_{\mu_1 \cdots \mu_n}^{3, d_2 \cdots d_n}(t_x;t_y-w_+(\{d_n\}) + k;0|t_f),
+\end{equation}
+where $w_t$ is the number of covariant derivatives with temporal indices, and $w_+(\{d_n\})$ denotes the number of forward temporal derivatives 
+($d_n = +1$ for those indices with $\mu_n = t$), namely $w_+ = \sum_{\mu_n = 4} \frac{1 + d_n}{2}$.
+
+The factor $\frac{1}{2^{n-1}} \sum_{d_2 \cdots d_n}$ implements the average 
+over forward- and backward-acting covariant derivatives.
+
+The second factor, $\frac{1}{2^{w_t}} \sum_{k=0}^{w_t} C_{w_t}^k$, 
+accounts for the temporal derivatives ($\mu_n = t$). 
+Each temporal derivative is decomposed into the average of 
+right-acting and left-acting parts, which correspond to correlators 
+with shifted insertion times. The right-acting parts are without the time shifts. The maximally left-shifted correlator corresponds to the case where out of $2^{w_t}$ combinations the all temporal derivatives of $d_n = 1$ are left-acting (shift to $t_{\text{ins}}-1$) and those of $d_n = -1$ are right-acting (no shift $t_{\text{ins}}$), while the maximally right-shifted one corresponds to when all $d_n = -1$ terms are left-acting and $d_n = 1$ terms are right-acting.
+
+Although there are $2^{w_t}$ possible combinations, they collapse 
+into $w_t + 1$ distinct correlators, weighted by the binomial 
+coefficients $C_{w_t}^{k}$.
+
+For example, when $w_t = 5$ and the temporal directions are 
+$\{d\} = \{1,1,1,-1,-1\}$, we have $w_+ = 3$, and the shifted insertion 
+times range from $t_y - 3$ to $t_y + 2$.
+
+Discussion with Bolun: Add the derivatives in the space directions while contracting will save much time.
+
+
+
+\section{Analysis}
+The two ratios of three-point functions as functions of the flow time is
+\begin{equation}
+\begin{aligned}
+\frac{\langle x^2 \rangle}{\langle x \rangle} &= -\frac{c_2(t,\mu)C^3_{n=3}(t)}{m_\pi c_3(t,\mu)C^3_{n=2}(t)}, \\
+\frac{\langle x^3 \rangle}{\langle x \rangle} &= \frac{c_2(t,\mu)C^3_{n=4}(t)}{m_\pi^2 c_4(t,\mu)C^3_{n=2}(t)},
+\end{aligned}
+\end{equation}
+after taking the continuum limit, up to a residual flow-time dependence from higher-dimensional operators.
+For every moment $n$ and hadron $h$ we form, on every bootstrap sample, the ratio
+\begin{equation}
+R_n^h(\tau,t_s;t)=\frac{C^3_{h,n}(\tau,t_s;t)}{C^3_{h,2}(\tau,t_s;t)\,(-m_h)^{n-2}}
+\;\xrightarrow{\;0\ll\tau\ll t_s\;}\;\frac{F_n}{F_2}=\frac{\langle x^{n-1}\rangle_h(t)}{\langle x\rangle_h(t)},
+\label{eq:R-def}
+\end{equation}
+where $\tau$ is the operator time measured from the source and $t_s$ the source--sink separation.
+
+\subsection{Data set and conventions}
+\label{sec:data}
+The data are in \texttt{data/traceless\_operators/<meson>/<ensemble>/\{twop,APAP,APP\}}, and the HDF5 files already contain the traceless combinations $O_4,\ldots,O_{444444}$ of Eq.~\eqref{eq:traceless}.  On each configuration the three-point function is averaged over the source positions available for all three $t_s$, and the two-point function over the same sources.  Each hadron ($\pi$, $K_u$, $K_s$) has its own list of configurations, on which its two- and three-point functions are resampled together.  The $a$ and $b$ streams of an ensemble are combined.
+
+The flow time is labelled by an integer $\iota$ with $t/t_0=\iota/10$, and the data come in two branches.  The standard branch covers $\iota=0,\ldots,25$ ($t/t_0\leq2.5$) for all hadrons and ensembles, with an antiperiodic spectator (APAP).  The extended branch reaches larger flow times ($t/t_0=2.6,\ldots,5.0$ on cA211a; $2.5,2.9,\ldots,4.9,5.0$ on cB211 and cC211) and exists for the pion only.  It was measured twice, with antiperiodic (APAP) and with periodic (APP) spectator, and we use the average $\tfrac12(C^3_{\rm APAP}+C^3_{\rm APP})$, in which the cross terms cancel (Sec.~\ref{sec:bc}).  The average is taken on the configurations that have all three $t_s$ in both runs, with the sources matched one by one.  For an operator between source and sink the two runs need no relative sign, and their two-point functions are the same measurement.
+
+We use the ETMC lattice spacings $a=0.09076(54)$, $0.07957(13)$, $0.06821(13)$, $0.05692(12)$~fm for A, B, C, D ($f_\pi$ scale setting, arXiv:2206.15084, Table~VII) and $\sqrt{t_0}=0.1403$~fm, the value used in the matching.  This gives $t_0/a^2=2.390$, $3.109$, $4.231$, $6.077$, consistent with the values stored in the production files.  The continuum limit is taken in $a^2/t_0=1/(t_0/a^2)$.
+
+\subsection{Matching}
+\label{sec:matching}
+The ratio of Eq.~\eqref{eq:R-def} is first extrapolated to the continuum at fixed $t/t_0$ and then converted to $\overline{\rm MS}$ at $\mu=2$~GeV,
+\begin{equation}
+R_n^{\overline{\rm MS}}(\mu;t)=\frac{\zeta_2(t,\mu)}{\zeta_n(t,\mu)}\,R_n^{\rm cont}(t),
+\label{eq:nnlo-matching}
+\end{equation}
+with the NNLO matching factors $\zeta_n$ of \texttt{../flowed\_moments\_NNLO} (Harlander, Kohnen, Shindler, arXiv:2511.17145), read at the nominal flow index.  They are computed with $n_f=4$, $\alpha_s(2\,{\rm GeV})=0.3023$ and $\sqrt{t_0}=0.1403$~fm, at fixed order $O(\alpha_s^2)$ without RG resummation, for $\overline{\rm MS}$-normalized flowed fields ($X_{\zeta\chi}=0$).  The normalization of the flowed fields is the same for all $n$ and cancels in the ratio.
+
+\section{Spectral decomposition of the three-point function}
+\label{sec:spectral}
+\subsection{Operator between source and sink}
+Time is periodic with length $T$, and we draw it as a circle (Fig.~\ref{fig:circle}).  The source $O^\dagger$ sits at time 0, the flowed operator $O_n$ at $\tau$ and the sink $O$ at $t_s$, where $O$ is the hadron interpolator of Sec.~\ref{sec:twopoint}.  With the transfer matrix $e^{-H}$,
+\begin{equation}
+C^3_n(\tau,t_s)=\frac1{\mathcal Z}\,{\rm Tr}\Big[e^{-H(T-t_s)}\,O\,e^{-H(t_s-\tau)}\,O_n\,e^{-H\tau}\,O^\dagger\Big],\qquad \mathcal Z={\rm Tr}\,e^{-HT}.
+\label{eq:c3-trace}
+\end{equation}
+Complete sets of states $a$ between source and operator, $b$ between operator and sink, and $m$ on the long arc from the sink through $T$ back to the source give
+\begin{equation}
+C^3_n=\frac1{\mathcal Z}\sum_{m,a,b}\frac{\langle m|O|b\rangle\langle b|O_n|a\rangle\langle a|O^\dagger|m\rangle}{N_mN_aN_b}\;
+e^{-E_m(T-t_s)}\,e^{-E_b(t_s-\tau)}\,e^{-E_a\tau}.
+\label{eq:c3-states}
+\end{equation}
+States are normalized relativistically, $\langle h(\bm p)|h(\bm p')\rangle=2E\,L^3\delta_{\bm p\bm p'}$, so that a complete set at zero momentum is $1=\sum_a|a\rangle\langle a|/N_a$ with $N_\Omega=1$ and $N_h=2E_h$.  The factors $L^3$ cancel against the spatial sums over sink and operator.
+
+The leading terms are drawn in the top row of Fig.~\ref{fig:circle}, with $E_0=m_h$ for the ground state $h_0$ and $E_k=E_0+\Delta_k$ for the excited states $h_1$, $h_2$.  In the cross terms (c, d) the long arc carries the antihadron $|\bar h_0\rangle$, with $|\bar h_a\rangle\equiv C|h_a\rangle$ and energy $E_a$, and the operator connects the vacuum with a state $X$, $\langle\Omega|O_n|X\rangle\neq0$.  All other contributions are smaller by at least one more factor $e^{-E_0(T-t_s)}$ or $e^{-E_0t_s}$, for example $\bar h_0$ on the long arc with two-hadron states on both short arcs, and $\mathcal Z=1+\mathcal{O}(e^{-E_0T})$.
+
+The state $X$ has the quantum numbers of $O_n$ at zero momentum: $J^P=0^+$ (cubic $A_1^+$), $C=(-1)^n$, and flavor non-singlet, isovector with $G=(-1)^{n+1}$ for the $u$ insertion and isoscalar for the $s$ insertion.  For even $n$ and the $u$ insertion (pion and $K_u$) this is the $a_0$ channel, $I^G(J^{PC})=1^-(0^{++})$, whose lightest state is $\pi\eta$ with $E_X\approx m_\pi+m_\eta\approx0.85$~GeV; for the $s$ insertion ($K_s$) it is $K\bar K$ with $E_X\approx2m_K$.  For odd $n$ the quantum numbers $J^{PC}=0^{+-}$ are exotic, no pair of pseudoscalars has them, and $X$ is heavy.  In the fit all states $X$ of one moment are represented by one effective energy $E_X^{(n)}$.
+
+Keeping the terms (a)--(d), at zero momentum
+\begin{equation}
+\begin{aligned}
+C^3_n(\tau,t_s)={}&\sum_{a,b=0}^{2}M^{(n)}_{ab}\,e^{-E_a\tau}e^{-E_b(t_s-\tau)}
++e^{-E_0(T-t_s)}\left[X^{(n)}e^{-E^{(n)}_X\tau}+X^{(n)*}e^{-E^{(n)}_X(t_s-\tau)}\right]+\cdots,
+\end{aligned}
+\label{eq:c3-spectral}
+\end{equation}
+with the overlaps $Z_a=\langle\Omega|O|h_a\rangle$, the normalizations $N_a\equiv N_{h_a}=2E_a$, and
+\begin{equation}
+M^{(n)}_{ab}=\frac{Z_b\langle h_b|O_n|h_a\rangle Z_a^*}{N_aN_b},\qquad
+X^{(n)}=\frac{\langle\bar h_0|O|\Omega\rangle\langle\Omega|O_n|X\rangle\langle X|O^\dagger|\bar h_0\rangle}{N_0N_X}.
+\end{equation}
+
+The amplitudes of (c) and (d) are complex conjugates of each other.  Taking the complex conjugate of Eq.~\eqref{eq:c3-trace} and using ${\rm Tr}[A]^*={\rm Tr}[A^\dagger]$, the hermiticity of $H$ and $O_n$, and the cyclicity of the trace,
+\begin{equation}
+\begin{aligned}
+C^3_n(\tau,t_s)^*&=\frac1{\mathcal Z}\,{\rm Tr}\Big[O\,e^{-H\tau}\,O_n\,e^{-H(t_s-\tau)}\,O^\dagger\,e^{-H(T-t_s)}\Big]\\
+&=\frac1{\mathcal Z}\,{\rm Tr}\Big[e^{-H(T-t_s)}\,O\,e^{-H\tau}\,O_n\,e^{-H(t_s-\tau)}\,O^\dagger\Big]=C^3_n(t_s-\tau,t_s).
+\end{aligned}
+\label{eq:c3-conj}
+\end{equation}
+Conjugation reverses the order in time: source and sink exchange their roles, and an operator at distance $\tau$ after the source ends up at distance $\tau$ before the sink.  We insert Eq.~\eqref{eq:c3-spectral} on both sides and compare the coefficients of the same exponentials in $\tau$.  With $A_c$ and $A_d$ the amplitudes of (c) and (d), without the common real factor $e^{-E_0(T-t_s)}$,
+\begin{equation}
+A_c^*\,e^{-E_X\tau}+A_d^*\,e^{-E_X(t_s-\tau)}=A_c\,e^{-E_X(t_s-\tau)}+A_d\,e^{-E_X\tau}
+\qquad\Longrightarrow\qquad A_d=A_c^*.
+\label{eq:cd-match}
+\end{equation}
+Term (d) therefore has the same states $X$ as (c), with the conjugate amplitude and $\tau\to t_s-\tau$, $d(\tau)=c(t_s-\tau)^*$, which is the form written in Eq.~\eqref{eq:c3-spectral}.  The hadron terms give in the same way $M^{(n)*}_{ab}=M^{(n)}_{ba}$, so $M^{(n)}_{0k}=M^{(n)*}_{k0}$ and the diagonal $M^{(n)}_{aa}$ are real.  We analyse ${\rm Re}\,C^3_n$, which is symmetric under $\tau\to t_s-\tau$; in it both cross terms carry ${\rm Re}\,X^{(n)}$ and both mixed terms of $h_k$ carry ${\rm Re}\,M^{(n)}_{k0}$.
+
+The two-point function follows in the same way with one insertion fewer.  The vacuum on the long arc gives the forward term and $m=\bar h_a$ the backward term,
+\begin{equation}
+C^2(t)=\sum_a A_a\left[e^{-E_at}+e^{-E_a(T-t)}\right],\qquad A_a=\frac{|Z_a|^2}{N_a}.
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[tc picture]
+  \circlepanel{0cm}{g}{g}{v}{90}{0.28}{(a) ground state\\[2pt] $M_{00}\,e^{-E_0t_s}$}
+  \circlepanel{3.4cm}{e}{g}{v}{90}{0.28}{(b) excited state\\[2pt] $M_{10}\,e^{-E_1\tau}e^{-E_0(t_s-\tau)}$}
+  \circlepanel{6.8cm}{X}{v}{b}{90}{0.28}{(c) cross term\\[2pt] $X\,e^{-E_0(T-t_s)}e^{-E_X\tau}$}
+  \circlepanel{10.2cm}{v}{X}{b}{90}{0.28}{(d) cross term\\[2pt] $X^*e^{-E_0(T-t_s)}e^{-E_X(t_s-\tau)}$}
+  \begin{scope}[yshift=-4.7cm]
+    \circlepanelout{0cm}{v}{b}{b}{270}{0.28}{(e) backward hadron\\[2pt] $M_{00}\,e^{-E_0(T-t_s)}$}
+    \circlepanelout{3.4cm}{v}{B}{b}{270}{0.28}{(f) excited backward hadron\\[2pt] $M_{10}\,e^{-E_1(\tau-t_s)}e^{-E_0(T-\tau)}$}
+    \circlepanelout{6.8cm}{g}{X}{v}{270}{0.28}{(g) $X$ next to the sink\\[2pt] $X\,e^{-E_0t_s}e^{-E_X(\tau-t_s)}$}
+    \circlepanelout{10.2cm}{g}{v}{X}{270}{0.28}{(h) $X$ next to the source\\[2pt] $X^*e^{-E_0t_s}e^{-E_X(T-\tau)}$}
+  \end{scope}
+\end{tikzpicture}
+\caption{The time circle, with length $T$ and time running counterclockwise: source $O^\dagger$ at 0, flowed operator $O_n$ at $\tau$, sink $O$ at $t_s$.  Thick arcs carry a hadron or antihadron, dashed arcs the vacuum, and the halo around $O_n$ shows the flow radius $\sqrt{8t}$.  Top row $0<\tau<t_s$, bottom row $t_s<\tau<T$; the mirror images of (b) and (f) are not drawn.  Under each panel: its term in Eqs.~\eqref{eq:c3-spectral} and \eqref{eq:c3-outer}, without the superscript $(n)$ and, in the bottom row, without the common factor $(-1)^n$.}
+\label{fig:circle}
+\end{figure}
+
+\subsection{Operator on the outer arc}
+The files contain $C^3_n$ at all $T$ operator times.  For $t_s<\tau<T$ the operator lies on the outer arc between sink and source, the trace is ${\rm Tr}[e^{-H(T-\tau)}O_n\,e^{-H(\tau-t_s)}\,O\,e^{-Ht_s}\,O^\dagger]/\mathcal Z$, and
+\begin{equation}
+C^3_n(\tau,t_s)=\frac1{\mathcal Z}\sum_{m,a,b}\frac{\langle m|O_n|b\rangle\langle b|O|a\rangle\langle a|O^\dagger|m\rangle}{N_mN_aN_b}\;e^{-E_m(T-\tau)}\,e^{-E_b(\tau-t_s)}\,e^{-E_at_s},
+\label{eq:c3-outside-states}
+\end{equation}
+where $a$ is the state between source and sink, $b$ between sink and operator, and $m$ between operator and source.  The leading terms are drawn in the bottom row of Fig.~\ref{fig:circle}.  With $C$ turning $O_n$ into $(-1)^nO_n$, the antihadron terms (e, f) are the forward terms (a, b) at source--sink distance $T-t_s$, multiplied by $(-1)^n$, and (g, h) contain the same states $X$ as (c, d).  At zero momentum
+\begin{equation}
+\begin{aligned}
+C^3_n(\tau,t_s)={}&(-1)^n\sum_{a,b=0}^{2}M^{(n)}_{ab}\,e^{-E_a(\tau-t_s)}e^{-E_b(T-\tau)}
++e^{-E_0t_s}\left[Y^{(n)}e^{-E^{(n)}_X(\tau-t_s)}+Y^{(n)*}e^{-E^{(n)}_X(T-\tau)}\right]+\cdots,
+\end{aligned}
+\label{eq:c3-outside}
+\end{equation}
+for $t_s<\tau<T$, with $M^{(n)}_{ab}$ as in Eq.~\eqref{eq:c3-spectral} and
+\begin{equation}
+Y^{(n)}=\frac{\langle\Omega|O_n|X\rangle\langle X|O|h_0\rangle\langle h_0|O^\dagger|\Omega\rangle}{N_0N_X}.
+\end{equation}
+$X^{(n)}$ and $Y^{(n)}$ are related by charge conjugation.  With $C|\Omega\rangle=|\Omega\rangle$, $C|h_0\rangle=|\bar h_0\rangle$, $[C,H]=0$, $COC^{-1}=\eta\,O^\dagger$ ($|\eta|=1$) and $CO_nC^{-1}=(-1)^nO_n$,
+\begin{equation}
+\langle\bar h_0|O|\Omega\rangle=\eta\,\langle h_0|O^\dagger|\Omega\rangle,\qquad
+\langle\Omega|O_n\,e^{-H\tau}\,O^\dagger|\bar h_0\rangle=(-1)^n\eta^*\,\langle\Omega|O_n\,e^{-H\tau}\,O|h_0\rangle.
+\end{equation}
+Inserting the states $X$ in the second relation and multiplying by the first gives, term by term in $E_X$,
+\begin{equation}
+X^{(n)}=(-1)^n\,Y^{(n)}.
+\label{eq:x-y}
+\end{equation}
+
+With Eq.~\eqref{eq:x-y} the outer arc becomes
+\begin{equation}
+C^3_n(\tau,t_s)=(-1)^n\Big\{\sum_{a,b=0}^{2}M^{(n)}_{ab}\,e^{-E_a(\tau-t_s)}e^{-E_b(T-\tau)}
++e^{-E_0t_s}\left[X^{(n)}e^{-E^{(n)}_X(\tau-t_s)}+X^{(n)*}e^{-E^{(n)}_X(T-\tau)}\right]\Big\}+\cdots,
+\label{eq:c3-outer}
+\end{equation}
+which is $(-1)^n$ times Eq.~\eqref{eq:c3-spectral} at source--sink separation $T-t_s$ and operator time $\tau-t_s$.  This holds for the full correlator: applying $C$ inside the outer-arc trace and using its cyclicity gives $C^3_n(\tau,t_s)=(-1)^nC^3_n(\tau-t_s,T-t_s)$.  In the $X$ terms the ground state now travels $t_s$ instead of $T-t_s$, so that relative to the hadron term they are enhanced on the outer arc by $e^{E_0(T-2t_s)}$, the factor by which they are suppressed between source and sink.  For the kaon on cB211 at $t_s=36$ ($aE_0=0.209$, $T-2t_s=24$) this factor is about 150.
+
+
+\subsection{Boundary conditions}
+\label{sec:bc}
+The APAP and APP runs differ only in the time boundary condition of the spectator, antiperiodic in APAP and periodic in APP.  With antiperiodic boundary conditions the correlator is the trace of Eq.~\eqref{eq:c3-trace}.  Making one fermion flavor periodic inserts a factor $(-1)^{N_s}$ at the time boundary $T\equiv0$, where $N_s$ is the number of that flavor, particles minus antiparticles:
+\begin{equation}
+C^3_{n,\rm APP}(\tau,t_s)=\frac1{\mathcal Z}\,{\rm Tr}\Big[(-1)^{N_s}\,e^{-H(T-t_s)}\,O\,e^{-H(t_s-\tau)}\,O_n\,e^{-H\tau}\,O^\dagger\Big].
+\end{equation}
+The boundary lies on the long arc, so the factor depends on the state $m$ there.  In (a, b) $m=\Omega$ and the factor is $+1$; these terms are the same in both runs.  In (c, d) $m=\bar h_0$ carries one unit of the spectator flavor and the factor is $-1$.  Sum and difference of the two runs therefore separate the two kinds of terms,
+\begin{equation}
+\begin{aligned}
+\tfrac12\left(C^3_{\rm APAP}+C^3_{\rm APP}\right)&=\sum_{a,b}M^{(n)}_{ab}\,e^{-E_a\tau}e^{-E_b(t_s-\tau)}+\cdots,\\
+\tfrac12\left(C^3_{\rm APAP}-C^3_{\rm APP}\right)&=e^{-E_0(T-t_s)}\left[X^{(n)}e^{-E^{(n)}_X\tau}+X^{(n)*}e^{-E^{(n)}_X(t_s-\tau)}\right]+\cdots,
+\end{aligned}
+\end{equation}
+where the dots contain only states with even $N_s$ on the long arc in the first line and only odd $N_s$ in the second.  At $t/t_0=2.5$ both runs exist on cB211 and cC211, and there the half-difference measures the cross terms directly, without a fit (Sec.~\ref{sec:cross-results}).
+
+\subsection{Fit function}
+\label{sec:fit-function}
+We fit ${\rm Re}\,C^3_n$ between source and sink with the terms (a)--(d); the outer arc, terms (e)--(h), enters only the cross-check of Sec.~\ref{sec:outside-results}.  Let $s$ be the source--sink separation and $\tau'$ the operator time, $s=t_s$ and $\tau'=\tau$ between source and sink, $s=T-t_s$ and $\tau'=\tau-t_s$ on the outer arc.  Multiplying Eq.~\eqref{eq:c3-spectral} by $e^{E_0s}$ and Eq.~\eqref{eq:c3-outer} by $(-1)^ne^{E_0s}$, both become
+\begin{equation}
+y_n(\tau',s)=M^{(n)}_{00}+\sum_{k=1}^{2}{\rm Re}\,M^{(n)}_{k0}\left[e^{-\Delta_k\tau'}+e^{-\Delta_k(s-\tau')}\right]
++{\rm Re}\,X^{(n)}\,e^{-E_0(T-2s)}\left[e^{-E^{(n)}_X\tau'}+e^{-E^{(n)}_X(s-\tau')}\right],
+\label{eq:fit-function}
+\end{equation}
+with $\Delta_k=E_k-E_0$.  On the outer arc $T-2s=2t_s-T$ is negative, which is the enhancement of the $X$ terms.  The terms $M^{(n)}_{kl}$ with $k,l\geq1$ are dropped; they are of second order in $e^{-\Delta_1s/2}$, and the diagonal ones do not depend on $\tau'$.  In the ratio of Eq.~\eqref{eq:R-def} the overlaps cancel in the ground-state term, and
+\begin{equation}
+R^\infty_n=\frac{M^{(n)}_{00}}{M^{(2)}_{00}\,(-E_0)^{n-2}}=\frac{F_n}{F_2}.
+\label{eq:r-inf}
+\end{equation}
+
+The cross terms matter most at the largest $t_s$ and at large $n$.  Between source and sink the cross term at the midpoint grows with $t_s$ for $E_X<4E_0$, while the excited-state terms decrease, and on cA211 and cC211 the largest $t_s$ is $T/2$, 32 and 48, where $e^{-E_0(T-2t_s)}=1$.  $\langle\Omega|O_n|X\rangle$ need not decrease with $n$ as fast as $M^{(n)}_{00}$, and for the pion the cross term grows with $n$ relative to the signal (Sec.~\ref{sec:cross-results}).
+
+\subsection{Flow radius}
+\label{sec:flow-radius}
+The gradient flow smears the operator with a kernel $e^{-r^2/4t}$ of root-mean-square radius $\sqrt{8t}$ in all four directions, including time.  Eq.~\eqref{eq:c3-spectral} assumes that the operator does not overlap the source or the sink (Fig.~\ref{fig:contact}), and we use only
+\begin{equation}
+\tau_{\rm cut}\leq\tau\leq t_s-\tau_{\rm cut},\qquad
+\tau_{\rm cut}=\max\!\left(2,\left\lceil c\,\sqrt{8\,(t/t_0)\,(t_0/a^2)}\right\rceil\right),\qquad c=1.5.
+\label{eq:tau-cut}
+\end{equation}
+At $t/t_0=1.7$ this gives $\tau_{\rm cut}=9$, 10, 12, 14 on A, B, C, D and 18, 21, 27, 33 symmetrized points in total, at $t/t_0=2.5$ it gives $\tau_{\rm cut}=11$, 12, 14, 17 and 12, 15, 21, 24 points.  On the extended branch, where the fit has five parameters, $t/t_0=3.3$ gives $\tau_{\rm cut}=12$, 14, 16 on A, B, C and 9, 9, 15 points, and the next common flow time, $t/t_0=3.7$, leaves 6 points on A and B; the extended branch therefore enters the continuum limit only up to $t/t_0=3.3$.  The value of $c$ is fixed with the scan of Fig.~\ref{fig:cut-scan}.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[tc picture]
+  \circlepanel{0cm}{G}{g}{v}{50}{0.62}{contact, $\tau\lesssim\sqrt{8t}$}
+\end{tikzpicture}
+\caption{Contact term, drawn as in Fig.~\ref{fig:circle}: for $\tau\lesssim\sqrt{8t}$ the smeared operator reaches the source.}
+\label{fig:contact}
+\end{figure}
+
+\subsection{Fit}
+\label{sec:fit}
+For each hadron, moment and flow time we fit Eq.~\eqref{eq:fit-function} to the three $t_s$ simultaneously, with the points between source and sink.  On the extended branch, the APAP+APP average, there are no cross terms, ${\rm Re}\,X^{(n)}=0$, and only the points between source and sink are used.  By Eq.~\eqref{eq:c3-conj} ${\rm Re}\,C^3_n$ is symmetric about the midpoint, each pair is averaged, $\tfrac12[y_n(\tau')+y_n(s-\tau')]$, and only $\tau_{\rm cut}\leq\tau'\leq s/2$ is used.  The linear parameters $M^{(n)}_{00}$, ${\rm Re}\,M^{(n)}_{10}$, ${\rm Re}\,M^{(n)}_{20}$, ${\rm Re}\,X^{(n)}$ are solved for at each value of the nonlinear ones (variable projection), and the nonlinear parameters have Gaussian priors
+\begin{equation}
+\Delta_1\sim N\big(0.8\,{\rm GeV},\,0.4\,{\rm GeV}\big),\qquad \Delta_2\sim N\big(2.5\,{\rm GeV},\,1.5\,{\rm GeV}\big),\qquad E_X\sim N\big(2E_0,\,E_0\big).
+\label{eq:excited-priors}
+\end{equation}
+The $\Delta_1$ prior covers both a $\pi(1300)$-like excitation and a $3\pi$-like state at our pion masses.  The second term, with $\Delta_2\geq1.2$~GeV, takes the residual overlap of the smeared operator with source and sink in the points next to $\tau_{\rm cut}$.  The lightest $\pi\eta$ state, $E_X\approx0.85$~GeV, lies 1.1--1.4 standard deviations of the $E_X$ prior above its centre for the pion and 0.35--0.44 below it for $K_u$; for $K_s$ the centre $2E_0$ is the $K\bar K$ threshold.  We also require $\Delta_1\geq0.4$~GeV, one standard deviation below the prior mean and below $2m_\pi\approx0.5$~GeV.  For $\Delta_1\to0$ the excited-state term becomes a constant that cannot be separated from $M^{(n)}_{00}$.  The central sample is fitted from three starting points, the prior means and shifts of $(-0.75,-\tfrac23,0)$ and $(0.5,\tfrac23,-1)$ prior widths in $(\Delta_1,\Delta_2,E_X)$, and the lowest $\chi^2$ including the prior terms is kept; the bootstrap samples start from the central result.  On every bootstrap sample except the central one the prior means are shifted by a normal random number times the prior width, with the same numbers for all moments and flow times of a hadron, so that the errors include the prior uncertainty.  $E_0$ is taken from the two-point fit on the same bootstrap sample, and $R^\infty_n$ is formed with Eq.~\eqref{eq:r-inf} on every sample.  The fits are correlated.  The covariance of the fitted points is estimated from the bootstrap samples and kept fixed at that of the central sample, and the fit is repeated on every bootstrap sample.  With $N$ configurations the estimate has rank at most $N-1$; where the number of points is not smaller than this, only for the cD211 kaons ($N=60$) at $t/t_0\leq0.2$, only the diagonal is used.  In the window $1.7\leq t/t_0\leq2.5$ the cD211 kaon fits have 24--33 points for 60 configurations and the cC211 $K_s$ fits 21--27 points for 65, and the noise of the estimated covariance raises their $\chi^2$ by a factor of 1.5--2.4.
+
+
+\section{Current numerical results}
+\label{sec:results}
+
+\subsection{Ensembles}
+\label{sec:ensembles}
+
+Table~\ref{tab:ensembles} lists the ensembles.
+
+\begin{table}[H]
+\centering
+\caption{Ensembles used.  $N_{\rm cfg}$: number of configurations in the standard branch for each hadron.  $N_{\rm cfg}^{\rm ext}$: number in the extended branch (pion only; on cA211 only the $a$ stream has extended data).  Masses are from the standard-branch two-point fits; $m_K$ is from the $K_u$ list (the $K_s$ list measures the same correlator on a different subset of configurations).}
+\label{tab:ensembles}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+Ensemble & $a\,[\fm]$ & $L^3\times T$ & $t_s/a$ & $N_{\rm cfg}$: $\pi$, $K_u$, $K_s$ & $N_{\rm cfg}^{\rm ext}$ ($\pi$) & $m_\pi\,[\MeV]$ & $m_K\,[\MeV]$ \\
+\midrule
+cA211 & 0.09076 & $32^3\times64$ & 24, 28, 32 & 1272, 636, 636 & 499 & 271.84(15) & 544.40(28) \\
+cB211 & 0.07957 & $48^3\times96$ & 28, 32, 36 & 345, 363, 350 & 588 & 258.75(15) & 519.32(20) \\
+cC211 & 0.06821 & $48^3\times96$ & 32, 40, 48 & 1296, 203, 65 & 602 & 247.40(14) & 516.74(47) \\
+cD211 & 0.05692 & $64^3\times128$ & 38, 48, 58 & 540, 60, 60 & -- & 248.07(23) & 517.19(84) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+
+\subsection{Two-point functions}
+
+The pion and kaon masses in Table~\ref{tab:ensembles} come from correlated one-state fits to the folded correlator (Figs.~\ref{fig:2pt-cA211}--\ref{fig:2pt-cD211}).  On cD211 the fit range ends at $t_{\max}=48$, as on B and C, since the covariance of the points up to $T/2=64$ cannot be estimated from the 60 kaon configurations.  The effective mass in these figures solves $C^2(t)/C^2(t+1)=\cosh[m(T/2-t)]/\cosh[m(T/2-t-1)]$ at each $t$.  The fits have correlated $\chi^2/{\rm dof}=0.7$--1.1, except for the cD211 pion with 2.4.  On the cD211b stream the pion correlators use the same source times, 26, 42, 58 and 74, on all 368 configurations, so that consecutive configurations are correlated.  The unbinned errors of the cD211 pion are therefore too small, by a factor of about 1.7 for $m_{\rm eff}$ and 2.3 for $E_0$, and the excess at $t=31$--34 in Fig.~\ref{fig:2pt-cD211} is $3.5\sigma$ with the unbinned errors and $2\sigma$ with the autocorrelation included.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cA211/result_cA211_pion.pdf}
+\caption{Pion fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cA211/stability_cA211_pion.pdf}
+\caption{Pion stability.}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cA211/result_cA211_kaon.pdf}
+\caption{Kaon fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cA211/stability_cA211_kaon.pdf}
+\caption{Kaon stability.}
+\end{subfigure}
+\caption{Two-point fits and stability scans on cA211.}
+\label{fig:2pt-cA211}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cB211/result_cB211_pion.pdf}
+\caption{Pion fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cB211/stability_cB211_pion.pdf}
+\caption{Pion stability.}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cB211/result_cB211_kaon.pdf}
+\caption{Kaon fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cB211/stability_cB211_kaon.pdf}
+\caption{Kaon stability.}
+\end{subfigure}
+\caption{Two-point fits and stability scans on cB211.}
+\label{fig:2pt-cB211}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cC211/result_cC211_pion.pdf}
+\caption{Pion fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cC211/stability_cC211_pion.pdf}
+\caption{Pion stability.}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cC211/result_cC211_kaon.pdf}
+\caption{Kaon fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cC211/stability_cC211_kaon.pdf}
+\caption{Kaon stability.}
+\end{subfigure}
+\caption{Two-point fits and stability scans on cC211.}
+\label{fig:2pt-cC211}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cD211/result_cD211_pion.pdf}
+\caption{Pion fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cD211/stability_cD211_pion.pdf}
+\caption{Pion stability.}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cD211/result_cD211_kaon.pdf}
+\caption{Kaon fit.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_two/cD211/stability_cD211_kaon.pdf}
+\caption{Kaon stability.}
+\end{subfigure}
+\caption{Two-point fits and stability scans on cD211.}
+\label{fig:2pt-cD211}
+\end{figure}
+
+\clearpage
+
+
+\subsection{Three-point plateaus}
+
+For every $t_{\rm sep}$ the ratio is fitted to a constant on the five points $|\tau-t_{\rm sep}/2|\leq2$.  With $\bm y$ the five values, $\bm 1=(1,\ldots,1)^T$ and $\mathcal C$ their covariance from the bootstrap samples, the fit minimizes $\chi^2(C)=(\bm y-C\bm 1)^T\mathcal C^{-1}(\bm y-C\bm 1)$, and $d\chi^2/dC=0$ gives
+\begin{equation}
+\widehat C=\frac{\bm 1^T\mathcal C^{-1}\bm y}{\bm 1^T\mathcal C^{-1}\bm 1}=\sum_iw_iy_i,\qquad
+w_i=\frac{\sum_j(\mathcal C^{-1})_{ij}}{\bm 1^T\mathcal C^{-1}\bm 1},\qquad \sum_iw_i=1.
+\label{eq:const-fit}
+\end{equation}
+For uncorrelated points $w_i\propto1/\mathcal C_{ii}$.  For strongly correlated neighbouring points some $w_i$ are negative, and $\widehat C$ need not lie among the points drawn with their diagonal errors $\sqrt{\mathcal C_{ii}}$ (Fig.~\ref{fig:3pt-correlated}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/main/fit_three/cB211/result_cB211_pion_moment3_tf20.pdf}
+\caption{Representative correlated three-point plateau fit.}
+\label{fig:3pt-correlated}
+\end{figure}
+
+In the plateau method only the largest $t_{\rm sep}$ on each ensemble is passed to the extrapolation stage; Sec.~\ref{sec:excited-results} compares it with the excited-state fit.
+
+\clearpage
+
+
+\subsection{Excited-state fits}
+\label{sec:excited-results}
+
+We apply the fit of Sec.~\ref{sec:spectral} at every flow time to every hadron and moment, on both branches (\texttt{analysis/fit\_three\_excited.py}, examples in Fig.~\ref{fig:excited-examples}).  At $t/t_0=0$ the fits fail, and this flow time is not used.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_three_excited/cC211/result_cC211_pion_moment3_tf25.pdf}
+\caption{cC211, $\pi$, $n=3$, $t/t_0=2.5$ (APAP).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_three_excited/cC211/result_cC211_pion_moment5_tf25.pdf}
+\caption{cC211, $\pi$, $n=5$, $t/t_0=2.5$ (APAP).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/main/fit_three_excited/cB211/result_cB211_kaon_moment6_tf25.pdf}
+\caption{cB211, $K_u$, $n=6$, $t/t_0=2.5$ (APAP).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/ext/fit_three_excited/cC211/result_cC211_pion_moment3_tf25.pdf}
+\caption{cC211, $\pi$, $n=3$, $t/t_0=2.5$ (APAP+APP).}
+\end{subfigure}
+\caption{Fits of Eq.~\eqref{eq:fit-function}, shown as the ratio $R_n$ of the data and of the fitted $C^3_n$ and $C^3_2$ at each $t_s$.  Faded points lie inside $\tau_{\rm cut}$ and are not fitted, the gray band is $R_\infty$, and the right part of each panel shows the midpoints.  Panel (iv) is the correlator of (i) from the APAP+APP average, which has no cross term.  In (i) the midpoint at $t_s=32$ lies below $R_\infty$, pulled down by the excited states, at $t_s=40$ the excited states and the cross term nearly cancel, and at $t_s=48=T/2$, where the cross term is not suppressed, it lies above $R_\infty$.}
+\label{fig:excited-examples}
+\end{figure}
+
+\paragraph{Choice of $\tau_{\rm cut}$.}
+Fig.~\ref{fig:cut-scan} repeats the cB211 fits with $c=1$, 1.25, 1.5 and 1.75 in Eq.~\eqref{eq:tau-cut} (\texttt{misc/excited\_cut\_scan.py}).  With $c=1$ the fits have $\chi^2/{\rm dof}=1.8$--9.5, and $R_\infty$ differs from that at $c=1.5$ by up to 9 times the error at $c=1.5$ ($K_u$, $n=4$, $t/t_0=1.7$).  With $c=1.25$ they have $\chi^2/{\rm dof}=1.2$--4.0, and $R_\infty$ still moves by up to 3 times that error ($K_u$, $n=4$, $t/t_0=2.5$).  With $c=1.5$ they have $\chi^2/{\rm dof}=0.5$--2.6, and $R_\infty$ at $c=1.75$ agrees with that at $c=1.5$ within the errors of the $c=1.75$ fits, which at $t/t_0=2.5$ have 2 degrees of freedom, except for $K_s$ with $n=6$ at $t/t_0=1.7$ (1.2 times the error).  Points closer than $1.5\sqrt{8t}$ to source or sink still overlap with the smeared operator, and we use $c=1.5$.  With only the $\Delta_1$ term the $n=2$ fits at $c=1.5$ and $t/t_0=1.7$ have $\chi^2/{\rm dof}=179/16$ (pion), 226/16 ($K_u$) and 45/16 ($K_s$), with the fit below the data near the midpoint.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/main/results/cut_scan_cB211.pdf}
+\caption{cB211: $R_\infty$ against $c$ in $\tau_{\rm cut}=\lceil c\sqrt{8t/a^2}\rceil$, at $t/t_0=1.7$ and 2.5.  Dashed line: $c=1.5$.}
+\label{fig:cut-scan}
+\end{figure}
+
+\paragraph{Fitted gaps.}  Fig.~\ref{fig:gaps} shows $\Delta_1$ and $\Delta_2$ on cB211.  In the window $1.7\leq t/t_0\leq2.5$ and for $n\leq5$, $\Delta_1$ lies at 0.4--1.4~GeV on the four ensembles, except for $K_s$ with $n=4$, 5, where it reaches 2.2~GeV, with errors of 0.1--0.5~GeV, so the data narrow the prior $0.8(4)$~GeV only a little.  For $n=3$, 4 on cB211 $\Delta_2$ falls from 1.7--3.4~GeV at $t/t_0=1$ to 1.2--1.5~GeV at $t/t_0=2.5$.  A gap that depends on the flow time of the operator is not that of a hadronic state, so the $\Delta_2$ term is the overlap of the smeared operator with source and sink next to $\tau_{\rm cut}$, whose range grows like $\sqrt{8t}$.  For $n=6$ in the window $\Delta_1$ lies at 1.0--1.9~GeV, or at 0.5--0.9~GeV where the fit settles in a second solution; for the pion on cB211 at $t/t_0=1.2$, 1.5 and 1.8 this moves $R_\infty$ away from its neighbours (Fig.~\ref{fig:methods-flow}).  $\Delta_1$ sits at its bound 0.4~GeV for $K_s$ with $n=2$ on cB211 at $t/t_0\geq1.5$, for $n=3$ on cD211 at $t/t_0=2.4$ and 2.5, and in a few other fits in the window, most of them on cD211.  $\Delta_2$ sits at its bound 1.2~GeV in many fits with $n=5$, 6 and in some with $n\leq4$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/main/results/gaps_cB211.pdf}
+\caption{Fitted gaps $\Delta_1$ (top) and $\Delta_2$ (bottom) on cB211.  Filled symbols: standard branch; open symbols: APAP+APP fit of the pion beyond $t/t_0=2.5$.  Dashed lines: the lower bounds 0.4 and 1.2~GeV.}
+\label{fig:gaps}
+\end{figure}
+
+\paragraph{Cross-term amplitudes.}  The fit resolves the cross term only for the pion with $n=2$.  At $t/t_0=2.5$, ${\rm Re}\,X^{(2)}/M^{(2)}_{00}=-0.60(6)$, $-0.49(2)$ and $-0.57(5)$ on cA211, cC211 and cD211, and $-0.60(55)$ on cB211, where the cross term is suppressed by $e^{-E_0(T-2t_s)}$.  For the kaons and for $n\geq3$ the error of ${\rm Re}\,X^{(n)}$ is larger than its value, except for $K_u$ with $n=2$ on cC211, $-0.43(19)$; the cross terms of the pion moments are measured directly in Sec.~\ref{sec:cross-results}.
+
+\paragraph{Comparison with the plateau.}  Fig.~\ref{fig:methods} compares the two methods at $t/t_0=2.5$.  They agree within $1.5\sigma$ (errors added in quadrature), except for $K_s$ with $n=5$, 6 on cB211, where $|R_n|$ from the fit is larger by $2.4\sigma$ and $2.3\sigma$.  The fit errors are 1.3--3.6 times those of the plateau on cA211 and cB211 and 0.8--2.7 times on cC211 and cD211.  For the pion with $n=3$ on cC211, where the largest $t_s$ is $T/2$, the plateau lies above the fit, by $0.8\sigma$ at $t/t_0=2.5$ and $2.8\sigma$ at $t/t_0=1.7$, as in Fig.~\ref{fig:excited-examples}(i).  On cB211 and cC211 the APAP+APP fit of the pion, which has no cross term, agrees with the APAP fit within $1.3\sigma$ for every $n$, and for $n=3$ on cC211 it lies $2.1\sigma$ below the plateau.
+
+Fig.~\ref{fig:methods-flow} shows both methods against $t/t_0$ on cB211.  $R_5$ and $R_6$ change with flow time much more than $R_3$ and $R_4$; for the pion $R_5$ goes from $-1.29$ at $t/t_0=1.7$ to $-0.74$ at 2.5, while $R_3$ changes by 2\%.  The two methods have the same flow dependence, so it is a property of the ground-state matrix elements and not an effect of the constant fit.
+
+\paragraph{Fit quality.}  At $t/t_0=2.5$ the correlated fits have $\chi^2/{\rm dof}=0.5$--3.1 on cA211, cB211 and cC211 and 0.8--4.3 on cD211, and at $t/t_0=1.7$ 0.6--3.5 on all four; each fit plot gives its value (Fig.~\ref{fig:excited-examples}).  The largest values at $t/t_0=2.5$, on cD211 for $K_s$ with $n=3$ (73/17) and $n=2$ (54/17) and for $K_u$ with $n=3$ (54/17), include the factor 1.7 from the noise of the covariance (Sec.~\ref{sec:fit}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/main/results/methods_tf25.pdf}
+\caption{Unmatched $R_n$ at $t/t_0=2.5$ against $a^2/t_0$: plateau at the largest $t_s$ (open), excited-state fit (filled), and for the pion the APAP+APP fit.}
+\label{fig:methods}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/main/results/methods_flow_cB211.pdf}
+\caption{Unmatched $R_n$ against $t/t_0$ on cB211, symbols as in Fig.~\ref{fig:methods}.  The APAP+APP fit of the pion continues to $t/t_0=3.3$.}
+\label{fig:methods-flow}
+\end{figure}
+
+
+
+\subsection{Thermal cross terms: APAP versus APAP+APP}
+\label{sec:cross-results}
+
+At $t/t_0=2.5$ cB211 and cC211 have both the APAP ratio and the APAP+APP average.  We restrict both to their common configurations (296 on B, 502 on C), resample them together, and take the paired difference $R^{\rm APAP}-R^{({\rm APAP+APP})/2}$ (\texttt{misc/cross\_term\_check.py}).  By Sec.~\ref{sec:bc} it equals $\tfrac12(R^{\rm APAP}-R^{\rm APP})$ and contains only the cross terms.  At the largest $t_s$ the APAP data of the two branches are the same measurement, the gauge noise cancels in the difference, and its errors are much smaller than those of either ratio.  At the smaller $t_s$ the sources differ and the difference is noisy.  Fig.~\ref{fig:cross} shows the difference at every $\tau$, and Fig.~\ref{fig:cross-n} its midpoint value at the largest $t_s$ against $n$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/main/results/cross_tf25.pdf}
+\caption{Paired difference $R^{\rm APAP}-R^{({\rm APAP+APP})/2}$ of the pion at the largest $t_s$ and $t/t_0=2.5$, averaged over $|\tau-t_s/2|\leq2$: absolute (left) and relative to $R^{({\rm APAP+APP})/2}$ (right, without $n=6$, where $R_6$ is compatible with zero).}
+\label{fig:cross-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/ext/cross_term/cross_term_cB211_tf25.pdf}
+\caption{cB211.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/ext/cross_term/cross_term_cC211_tf25.pdf}
+\caption{cC211.}
+\end{subfigure}
+\caption{Paired difference APAP $-$ (APAP+APP)/2 of the pion ratio at $t/t_0=2.5$.  Red: largest $t_s$.}
+\label{fig:cross}
+\end{figure}
+
+The cross terms are nonzero and grow towards source and sink (Fig.~\ref{fig:cross}); within the fitted range they are smallest at the midpoint only for $n=3$.  At the largest $t_s$ they are 7--8 times larger for $n=3$--5 on cC211, where $t_s=T/2$, than on cB211, where they are suppressed by $e^{-E_0(T-2t_s)}=e^{-2.5}$, and relative to $R_n$ they grow with $n$, from 0.5\% ($n=3$) to 1.6\% ($n=5$) on cB211 and from 3.5\% to 16\% on cC211 (Fig.~\ref{fig:cross-n}).  On cC211 the largest-$t_s$ plateau is therefore biased by three times its statistical error for $n=3$ and 2.5 times for $n=5$, where the bias makes $R_5$ more negative.  The cross terms do not explain the negative pion ratio for $n=5$ (the negative $R_4$ of Sec.~\ref{sec:final}): the APAP+APP average, which has no cross term, is also negative (Fig.~\ref{fig:methods}), and on cC211 still $-0.41(5)$ at $t/t_0=3.3$.
+
+\subsection{Operator outside the source--sink interval}
+\label{sec:outside-results}
+\texttt{misc/outside\_region.py -r direct} reads $C^3_n$ at all $T$ operator times on the configurations and sources of the standard branch, with the same bootstrap samples; between source and sink these data agree exactly with those of the main analysis.  Fig.~\ref{fig:outer} compares at $t/t_0=2.5$ the fits between source and sink with fits that add the outer arc at the separations $T-t_s$ (\texttt{misc/excited\_outer\_check.py}).  Both are uncorrelated, since with the outer arc the fits have up to 96 points, more than the 60 kaon configurations on cD211.  For the kaons the outer arc changes $R_\infty$ by at most $1.7\sigma$ of the paired bootstrap difference ($K_u$, $n=3$, cB211) and the errors by factors of 0.61--1.25, and the fits with the outer arc have $\chi^2/{\rm dof}\leq1.2$, except $K_s$ with $n=2$ on cB211 (149/71).  For the pion the outer arc reduces the errors by up to a factor of 3 and moves $R_\infty$ by at most $1.5\sigma$, but even uncorrelated the $n=2$ fits have $\chi^2/{\rm dof}=133/71$, 76/59 and 168/89 on cB211, cC211 and cD211.
+
+With APAP and APP on the extended branch the pion outer arc splits into the backward pion, $({\rm APAP}-{\rm APP})/2$, and the $X$ terms, $({\rm APAP}+{\rm APP})/2$ (Sec.~\ref{sec:bc}, \texttt{misc/outside\_app.py}, Fig.~\ref{fig:outside-app}).  At the outer midpoint the backward pion divided by $M^{(2)}_{00}$ of the inside fit is 1.01--1.02 on cB211 and 1.000--1.002 on cC211.  The $X$ part with $n=2$ is not one exponential: its effective energy rises from 0.33--0.37~GeV at $\tau'=\tau_{\rm cut}+1$ (13 on cB211, 15 on cC211) to $2E_0\approx0.5$~GeV, and a single $\cosh$ has $\chi^2/{\rm dof}=193/21$, 71/19 and 63/17 for the three $t_s$ on cB211.  The lightest pion $X$ therefore lies near the two-pion threshold, a heavier one enters with the opposite sign, and Eq.~\eqref{eq:fit-function} with one $E_X$ does not describe the outer arc of the pion.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/main/results/outer_tf25.pdf}
+\caption{$R_\infty$ at $t/t_0=2.5$ from uncorrelated fits between source and sink and with the outer arc added.}
+\label{fig:outer}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/ext/outside/cC211/outside_app_cC211_n2_tf25.pdf}
+\caption{Pion outer arc on cC211 at $t/t_0=2.5$ for $n=2$, split with APAP and APP.  Left: backward pion divided by $M^{(2)}_{00}$.  Middle: $X$ part $y_X$ between source and sink (open) and on the outer arc (filled), with single-$\cosh$ fits.  Right: effective energy of $y_X$; dotted line $2E_0$, dashed line $m_\pi+m_\eta$.}
+\label{fig:outside-app}
+\end{figure}
+
+% Profile Q_n and outer ratio R^out_n of the earlier outer-arc analysis, not used for now.
+\iffalse
+\texttt{misc/outside\_region.py} reads $C^3_n$ at all $T$ operator times on the configurations and sources of the standard branch, with the same bins and bootstrap samples, and takes $E_0$ from the two-point fit.  On each ensemble we fit the profile $Q_n$ of Eq.~\eqref{eq:outside-profile} (Fig.~\ref{fig:outside-profile}) with
+\begin{equation}
+Q_n(\tau)=B+A\left[e^{-E_X(\tau-t_s)}+e^{-E_X(T-\tau)}\right],\qquad t_s+\tau_{\rm cut}\leq\tau\leq T-\tau_{\rm cut},
+\end{equation}
+where the backward hadron (e) gives $B=1$ and, by Eq.~\eqref{eq:outside-profile}, the $X$ terms give $A=x_n\,e^{E_0(T-2t_s)}$.
+
+For $n=1$ and 3, $Q_n$ reaches 1 a few time slices after $\tau_{\rm cut}$ at every $t_s$.  On all ensembles $B$ is 1 within 5\% for the pion and $K_s$, and within its larger errors for $K_u$.  For $K_s$, $n=3$, on cB211 we find $B=1.033(22)$, 1.031(18), 1.018(14) at $t_s=28$, 32, 36, and for the pion with $n=1$ it is within 2\% of 1.  The backward hadron (e) is thus seen with its sign $(-1)^n$ and the factor $e^{-E_0(T-2t_s)}$, without a free parameter.
+
+For $n=2$ and 4, $Q_n$ approaches 1 from below, and it does so later for smaller $t_s$, as expected from the enhancement $e^{E_0(T-2t_s)}$.  For $n=2$ at the smallest $t_s$ the fitted decay rate on the four ensembles is $E_X=0.76$--0.90~GeV for $K_u$, close to $m_\pi+m_\eta$, and 0.86--0.91~GeV for $K_s$, below $2m_K=1.03$--1.09~GeV.  For $K_s$ with $n=4$ it is 0.77~GeV on cB211.  For $n=1$ and 3 there is no tail beyond the contact region, consistent with the exotic quantum numbers of $X$ for odd $n$.
+
+The pion $n=2$ tail is longer.  Its decay rate is $E_X=0.36$--0.42~GeV on the four ensembles, below $2m_\pi\approx0.5$~GeV and far below $m_\pi+m_\eta$, and $B$ comes out 5--15\% above 1, so a single exponential does not describe it.  The pion and $K_u$ have the same states $X$, both being $u$ insertions, and differ only in the overlap $\langle X|O|h_0\rangle$; we have not identified the slow pion component.  The pion $n=5$ profile does not settle at $Q_5=1$ (Fig.~\ref{fig:outside-profile}, top), and the corresponding inside ratio is the negative $R_4$ of Sec.~\ref{sec:final}.
+
+Table~\ref{tab:outside} compares the outer ratio $R^{\rm out}_n$ of Eq.~\eqref{eq:outside-ratio}, fitted to a constant on the operator times in column $\tau$, with the inside excited-state fit.  We use the largest $t_s<T/2$, so that the outer distance $T-t_s$ is longer than every inside $t_s$.  The two agree within $2\sigma$ (errors added in quadrature) for every $n$ and ensemble.  The largest differences, $2\sigma$, are for $K_s$ with $n=6$ on cA211 and with $n=4$ on cC211, the two ensembles whose largest inside $t_s$ is $T/2$.  For the kaon the outer arc therefore gives $R_n$ at source--sink distances of 36--70 lattice units, independent of the inside fit.  For the pion $R^{\rm out}_n$ is not formed, and the outer arc gives no independent determination.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.85\textwidth}
+\includegraphics[width=\linewidth]{figures/main/outside/cB211/outside_profile_pion_tf25.pdf}
+\caption{Pion.}
+\end{subfigure}
+\begin{subfigure}{0.85\textwidth}
+\includegraphics[width=\linewidth]{figures/main/outside/cB211/outside_profile_kaon_s_tf25.pdf}
+\caption{$K_s$.}
+\end{subfigure}
+\caption{Profile $Q_n$, Eq.~\eqref{eq:outside-profile}, on cB211 at $t/t_0=2.5$, on the sink half of the outer arc.  Dashed line: the backward hadron alone ($Q_n=1$).  Shaded: the contact region $\tau-t_s<\tau_{\rm cut}$.}
+\label{fig:outside-profile}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/main/outside/cB211/outside_ratio_kaon_s_tf25.pdf}
+\caption{Outer ratio $R^{\rm out}_n$ for $K_s$ on cB211 at $t/t_0=2.5$, on the sink half of the outer arc, from $\tau_{\rm cut}$ on.  Gray band: the inside excited-state fit.  Colored bands: the constant fit for each $t_s$, on $\tau=59$--65, 59--69, 59--73 for $t_s=28$, 32, 36, drawn up to the outer midpoint.}
+\label{fig:outside-ratio}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{$R_n$ at $t/t_0=2.5$ from the outer arc (constant fit on the operator times in column $\tau$) and from the inside excited-state fit.  For $K_s$ the raw ratio is shown, which carries the sign $(-1)^n$ of Sec.~\ref{sec:final}.}
+\label{tab:outside}
+\small
+\begin{tabular}{lllcccccc}
+\toprule
+ & & $t_s$, $T-t_s$ & $\tau$ & & $n=3$ & $n=4$ & $n=5$ & $n=6$ \\
+\midrule
+$K_u$ & cA211 & 28, 36 & 42--50 & outer & $0.4217(38)$ & $0.2253(49)$ & $0.0657(67)$ & $0.073(11)$ \\
+ & & & & inside & $0.4239(24)$ & $0.2346(26)$ & $0.0706(37)$ & $0.0723(70)$ \\
+  & cB211 & 36, 60 & 60--72 & outer & $0.441(24)$ & $0.253(38)$ & $0.073(64)$ & $-0.05(11)$ \\
+ & & & & inside & $0.4233(18)$ & $0.2305(27)$ & $0.0805(40)$ & $0.0853(86)$ \\
+  & cC211 & 40, 56 & 61--75 & outer & $0.4298(88)$ & $0.249(13)$ & $0.133(17)$ & $0.125(38)$ \\
+ & & & & inside & $0.4289(37)$ & $0.2386(42)$ & $0.0997(61)$ & $0.090(13)$ \\
+  & cD211 & 58, 70 & 80--106 & outer & $0.4273(87)$ & $0.214(11)$ & $0.098(18)$ & $0.064(25)$ \\
+ & & & & inside & $0.4189(43)$ & $0.2243(54)$ & $0.102(11)$ & $0.068(20)$ \\
+\midrule
+$K_s$ & cA211 & 28, 36 & 42--50 & outer & $-0.4937(29)$ & $0.2982(47)$ & $-0.1334(76)$ & $0.090(13)$ \\
+ & & & & inside & $-0.4938(24)$ & $0.3068(44)$ & $-0.1525(80)$ & $0.132(16)$ \\
+  & cB211 & 36, 60 & 59--73 & outer & $-0.4998(42)$ & $0.3102(84)$ & $-0.175(16)$ & $0.171(32)$ \\
+ & & & & inside & $-0.4929(19)$ & $0.3043(32)$ & $-0.1598(65)$ & $0.136(14)$ \\
+  & cC211 & 40, 56 & 61--75 & outer & $-0.4862(76)$ & $0.279(14)$ & $-0.146(26)$ & $0.157(51)$ \\
+ & & & & inside & $-0.5017(67)$ & $0.313(10)$ & $-0.184(17)$ & $0.171(38)$ \\
+  & cD211 & 58, 70 & 80--106 & outer & $-0.4984(76)$ & $0.302(14)$ & $-0.180(24)$ & $0.143(43)$ \\
+ & & & & inside & $-0.4969(80)$ & $0.305(12)$ & $-0.186(20)$ & $0.143(37)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\fi
+
+
+\subsection{Continuum limit, matching, and flow-time extrapolation}
+\label{sec:extrapolation}
+
+At every fixed $t_f/t_0$ the continuum extrapolation uses
+\begin{equation}
+r_n\!\left(\frac{a^2}{t_0},\frac{t_f}{t_0}\right)
+=r_n\!\left(0,\frac{t_f}{t_0}\right)
++c_n\!\left(\frac{t_f}{t_0}\right)\frac{a^2}{t_0}.
+\label{eq:continuum-fit}
+\end{equation}
+All four ensembles enter the standard branch; the extended branch (pion) uses A, B, C at the flow times common to the three where the excited-state fits have at least three degrees of freedom, $t/t_0=2.9$ and 3.3 (Sec.~\ref{sec:flow-radius}).  The fit is correlated; every bootstrap replica is fitted with the covariance and starting point of the central sample.
+
+The NNLO matching of Eq.~\eqref{eq:nnlo-matching} is applied after the continuum limit, and the matched values are extrapolated linearly,
+\begin{equation}
+R_{n,\overline{\rm MS}}^h(t_f/t_0)=C_0+C_1\frac{t_f}{t_0},
+\qquad 1.7\leq\frac{t_f}{t_0}\leq2.5,
+\label{eq:flow-fit}
+\end{equation}
+with diagonal covariance (the $\chi^2$ values are therefore small and not a goodness-of-fit test).  As a cross-check for the pion we repeat the fit over $2.5\leq t_f/t_0\leq3.3$, using the standard point at 2.5 and the extended continuum points.  The matching factors are large at late flow, $\zeta_2/\zeta_6=0.61$ at $t/t_0=2.5$ and 0.58 at $t/t_0=3.3$, so the truncation of the fixed-order matching grows with $t$.
+
+The pion continuum fits of $n=3$ have poor $\chi^2$ (2.8--14 for 2 dof with the excited-state input, 37--38 with the plateau input): cC211 lies high and cD211 low.  The pion masses differ between the ensembles (Table~\ref{tab:ensembles}), which Eq.~\eqref{eq:continuum-fit} does not model.  With the excited-state input the $K_u$ fits of $n=3$, 4 have $\chi^2=2.9$--7.7 for 2 dof, $K_s$ with $n=5$ has up to 9.6 and with $n=3$ up to 5.2, and the other fits have $\chi^2\leq4.7$.  The pion fits are shown in Figs.~\ref{fig:continuum-pion3}--\ref{fig:continuum-pion6}.
+
+With the excited-state input the continuum pion ratio for $n=3$ rises between $t/t_0=1.7$ and 2.5, while with the plateau input it falls (Figs.~\ref{fig:flow-pion-excited} and \ref{fig:flow-pion-plateau}), and the $t\to0$ intercepts differ by $2.3\sigma$.  At $t/t_0=2.5$ the two continuum values agree.  At $t/t_0=1.7$ the fit lies below the plateau on every ensemble, by 2.1, 0.5, 2.8 and $0.6\sigma$ on A, B, C, D, and its larger errors on cA211 and cB211 give cC211 and cD211 more weight in the continuum fit.
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.78\textheight]{figures/extrapolation/continuum/ratio_pion_moment3_excited.pdf}
+\caption{Continuum extrapolations of the pion $n=3$ ratio at fixed $t_f/t_0$ (excited-state input, standard branch).}
+\label{fig:continuum-pion3}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.78\textheight]{figures/extrapolation/continuum/ratio_pion_moment4_excited.pdf}
+\caption{Continuum extrapolations of the pion $n=4$ ratio at fixed $t_f/t_0$ (excited-state input, standard branch).}
+\label{fig:continuum-pion4}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.78\textheight]{figures/extrapolation/continuum/ratio_pion_moment5_excited.pdf}
+\caption{Continuum extrapolations of the pion $n=5$ ratio at fixed $t_f/t_0$ (excited-state input, standard branch).}
+\label{fig:continuum-pion5}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.78\textheight]{figures/extrapolation/continuum/ratio_pion_moment6_excited.pdf}
+\caption{Continuum extrapolations of the pion $n=6$ ratio at fixed $t_f/t_0$ (excited-state input, standard branch).}
+\label{fig:continuum-pion6}
+\end{figure}
+
+\clearpage
+
+The matched flow-time extrapolations are shown in Figs.~\ref{fig:flow-pion-excited}--\ref{fig:flow-pion-late}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment3_excited.pdf}
+\caption{$R_2^{\pi}=$ 0.335(29).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment4_excited.pdf}
+\caption{$R_3^{\pi}=$ 0.149(43).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment5_excited.pdf}
+\caption{$R_4^{\pi}=$ $-0.63(22)$.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment6_excited.pdf}
+\caption{$R_5^{\pi}=$ 0.47(47).}
+\end{subfigure}
+\caption{Matched pion flow-time extrapolations (excited-state input, main result).  Colored symbols are the finite-$a$ points (open: APAP, filled: APAP+APP), dark diamonds the continuum values of the standard branch, green diamonds those of the extended branch, and the orange band is the fit of Eq.~\eqref{eq:flow-fit}; points outside the window are faded.}
+\label{fig:flow-pion-excited}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment3.pdf}
+\caption{$R_2^{\pi}=$ 0.413(16).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment4.pdf}
+\caption{$R_3^{\pi}=$ 0.236(29).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment5.pdf}
+\caption{$R_4^{\pi}=$ $-0.80(13)$.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment6.pdf}
+\caption{$R_5^{\pi}=$ $-0.02(37)$.}
+\end{subfigure}
+\caption{Matched pion flow-time extrapolations (largest-$t_s$ plateau input).}
+\label{fig:flow-pion-plateau}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_moment3_excited.pdf}
+\caption{$R_2^{K_u}=$ 0.376(16).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_moment4_excited.pdf}
+\caption{$R_3^{K_u}=$ 0.210(18).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_moment5_excited.pdf}
+\caption{$R_4^{K_u}=$ 0.067(29).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_moment6_excited.pdf}
+\caption{$R_5^{K_u}=$ 0.071(37).}
+\end{subfigure}
+\caption{Matched kaon $u$-insertion flow-time extrapolations (excited-state input).}
+\label{fig:flow-kaon-u}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_s_moment3_excited.pdf}
+\caption{$R_2^{K_s}=$ $-0.381(29)$.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_s_moment4_excited.pdf}
+\caption{$R_3^{K_s}=$ 0.223(30).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_s_moment5_excited.pdf}
+\caption{$R_4^{K_s}=$ $-0.253(47)$.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_kaon_s_moment6_excited.pdf}
+\caption{$R_5^{K_s}=$ 0.184(80).}
+\end{subfigure}
+\caption{Matched kaon $s$-insertion flow-time extrapolations (excited-state input), before the factor $(-1)^n$.}
+\label{fig:flow-kaon-s}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment3_excited_late.pdf}
+\caption{$R_2^{\pi}=$ 0.382(97).}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment4_excited_late.pdf}
+\caption{$R_3^{\pi}=$ 0.19(12).}
+\end{subfigure}
+
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment5_excited_late.pdf}
+\caption{$R_4^{\pi}=$ $-0.32(43)$.}
+\end{subfigure}
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{figures/extrapolation/flow/ratio_pion_moment6_excited_late.pdf}
+\caption{$R_5^{\pi}=$ $-1.23(93)$.}
+\end{subfigure}
+\caption{Pion cross-check: linear fit over $2.5\leq t_f/t_0\leq3.3$, with the standard continuum point at 2.5 and the APAP+APP continuum points at 2.9 and 3.3 (excited-state input).}
+\label{fig:flow-pion-late}
+\end{figure}
+
+\clearpage
+
+
+\subsection{Final moment ratios}
+\label{sec:final}
+
+The $t_f\to0$ intercepts are collected in Table~\ref{tab:final-moments}.  Here $R_m=\langle x^m\rangle/\langle x\rangle$ at $\mu=2$~GeV, and the operator with $n$ indices determines $R_{n-1}$.  The excited-state fit with all four ensembles is the main result.
+
+\paragraph{Strange insertion.}  Charge conjugation gives $O_n\to(-1)^nO_n$, so in $K^+$ the $s$ insertion measures $(-1)^n\langle x^{n-1}\rangle_{\bar s}$ and $R_n^{K_s}=(-1)^n\,\langle x^{n-1}\rangle_{\bar s}/\langle x\rangle_{\bar s}$.  The alternating sign of $R_n^{K_s}$ is this factor, and from here on we use the $\bar s$ ratios $(-1)^nR_n^{K_s}$.  For $K_u$ and the pion, both $u$ insertions, no sign arises.
+
+\begin{table}[H]
+\centering
+\caption{Matched continuum moment ratios at $\mu=2$~GeV after the linear $t_f/t_0\to0$ extrapolation ($1.7\leq t/t_0\leq2.5$ unless stated).  $K_{\bar s}$ is $(-1)^nR_n^{K_s}$.}
+\label{tab:final-moments}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Channel & Variant & $R_2$ & $R_3$ & $R_4$ & $R_5$ \\
+\midrule
+$\pi$ & excited, ABCD (main) & 0.335(29) & 0.149(43) & $-0.63(22)$ & 0.47(47) \\
+      & excited, ABC         & 0.401(51) & 0.239(89) & $-0.86(34)$ & 1.26(71) \\
+      & excited, $2.5\leq t/t_0\leq3.3$ & 0.382(97) & 0.19(12) & $-0.32(43)$ & $-1.23(93)$ \\
+      & plateau, ABCD        & 0.413(16) & 0.236(29) & $-0.80(13)$ & $-0.02(37)$ \\
+      & plateau, ABC         & 0.484(22) & 0.268(42) & $-0.98(18)$ & $-0.08(49)$ \\
+      & plateau, $2.5\leq t/t_0\leq3.3$ & 0.397(58) & 0.170(82) & $-0.54(28)$ & $-0.69(61)$ \\
+\midrule
+$K_u$ & excited, ABCD (main) & 0.376(16) & 0.210(18) & 0.067(29) & 0.071(37) \\
+      & excited, ABC         & 0.391(18) & 0.207(27) & 0.105(42) & 0.048(48) \\
+      & plateau, ABCD        & 0.3926(91) & 0.207(12) & 0.097(22) & 0.081(38) \\
+\midrule
+$K_{\bar s}$ & excited, ABCD (main) & 0.381(29) & 0.223(30) & 0.253(47) & 0.184(80) \\
+      & excited, ABC         & 0.474(40) & 0.279(45) & 0.276(74) & 0.12(10) \\
+      & plateau, ABCD        & 0.4576(92) & 0.278(15) & 0.150(31) & 0.132(64) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For a positive distribution on $0\leq x\leq1$ the ratios must satisfy
+\begin{equation}
+1\geq R_2\geq R_3\geq R_4\geq R_5\geq0.
+\label{eq:moment-ordering}
+\end{equation}
+$K_u$ satisfies this ordering within errors ($R_5$ exceeds $R_4$ by $0.1\sigma$), and for $K_{\bar s}$ $R_4$ exceeds $R_3$ by $0.5\sigma$.  The pion $R_2$ and $R_3$ of the main analysis lie $3.0\sigma$ and $2.6\sigma$ below Francis et al.\ (Table~\ref{tab:francis-comparison}), while those from the plateau input agree with them within $1.1\sigma$; the difference comes from the flow-time extrapolation of the pion continuum values (Sec.~\ref{sec:extrapolation}).  The pion $R_4$ is negative in every variant, by $2.9\sigma$ in the main analysis.  The continuum pion ratio for $n=5$ rises steeply with $t/t_0$ up to 2.5 and is close to zero at 2.9 and 3.3 (Fig.~\ref{fig:flow-pion-late}), so the linear $t\to0$ extrapolation is not under control for this moment.  The excited states and cross terms move $R_4$ up by about 0.2 relative to the plateau, but it stays negative.
+
+\begin{table}[H]
+\centering
+\caption{Pion moment ratios compared with Table~I of arXiv:2510.26738v1.}
+\label{tab:francis-comparison}
+\begin{tabular}{cccc}
+\toprule
+$m$ & This work (excited, ABCD) & This work ($2.5\leq t/t_0\leq3.3$) & Francis et al. \\
+\midrule
+2 & 0.335(29) & 0.382(97) & 0.433(14) \\
+3 & 0.149(43) & 0.19(12) & 0.275(23) \\
+4 & $-0.63(22)$ & $-0.32(43)$ & 0.130(43) \\
+5 & 0.47(47) & $-1.23(93)$ & 0.158(39) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Exploratory PDF reconstruction}
+
+Following the two-parameter form used in the reference analysis, the exploratory valence PDF is
+\begin{equation}
+f_v(x)=\mathcal{N}x^\alpha(1-x)^\beta,
+\qquad
+\mathcal{N}=\frac{1}{B(\alpha+1,\beta+1)},
+\end{equation}
+with $\alpha>-1$ and $\beta>-1$.  It predicts
+\begin{equation}
+R_m(\alpha,\beta)=
+\frac{B(\alpha+m+1,\beta+1)}{B(\alpha+2,\beta+1)}.
+\end{equation}
+The fits use the priors of the reference analysis,
+\begin{equation}
+\log(\alpha+1)\sim N(-0.6,0.2),
+\qquad
+\beta\sim N(0,5).
+\label{eq:pdf-priors}
+\end{equation}
+The pion priors are temporarily reused for both kaon insertions; this is a numerical test rather than a kaon-specific phenomenological statement.
+
+For each bootstrap sample the four ratios are fitted with their full $4\times4$ covariance matrix,
+\begin{equation}
+\bm{r}_{\rm data}^{(b)}=
+L^{-1}\left[\bm{R}^{(b)}-\bm{R}(\alpha,\beta)\right],
+\qquad \mathcal{C}=LL^T,
+\end{equation}
+and the two normalized prior residuals are appended.  The central sample and the 200 bootstrap samples are fitted, and the resulting $(\alpha_b,\beta_b)$ generate the PDF bands.  The quoted $\chi^2_{\rm data}$ contains only the four data residuals with the nominal ${\rm dof}=4-2=2$; with priors it is a diagnostic rather than an exact goodness-of-fit statistic.
+
+\begin{table}[H]
+\centering
+\caption{Exploratory PDF parameters with the priors of Eq.~\eqref{eq:pdf-priors}.}
+\label{tab:pdf-fits}
+\begin{tabular}{llccc}
+\toprule
+Channel & Input & $\alpha$ & $\beta$ & $\chi^2_{\rm data}/{\rm dof}$ \\
+\midrule
+$\pi$         & excited (main) & $-0.4522(54)$ & 2.16(38) & 10.9/2 \\
+              & plateau        & $-0.496(11)$  & 0.99(14) & 96.3/2 \\
+$K_u$         & excited (main) & $-0.456(16)$  & 1.52(15) & 4.7/2 \\
+              & plateau        & $-0.456(25)$  & 1.395(93) & 3.2/2 \\
+$K_{\bar s}$  & excited (main) & $-0.4763(88)$  & 1.24(23) & 9.3/2 \\
+              & plateau        & $-0.537(28)$  & 0.793(74) & 22.7/2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The $K_u$ fit is acceptable and the $K_{\bar s}$ fit marginal ($\chi^2_{\rm data}=4.7$ and 9.3 for 2 dof), since the $K_{\bar s}$ ratios have $R_4>R_3$.  The $\bar s$ distribution comes out harder than the $u$ distribution (smaller $\beta$, by $1\sigma$, Table~\ref{tab:pdf-fits}).  The pion fit cannot accommodate the negative $R_4$ and is not a physical determination.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/extrapolation/pdf/pion_pdf_excited.pdf}
+\caption{Pion moments and PDF reconstruction (excited-state input).}
+\label{fig:pion-pdf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/extrapolation/pdf/kaon_pdf_excited.pdf}
+\caption{Kaon, $u$ insertion (excited-state input).}
+\label{fig:kaon-u-pdf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/extrapolation/pdf/kaon_s_pdf_excited.pdf}
+\caption{Kaon, $\bar s$ (excited-state input, $(-1)^nR_n^{K_s}$).}
+\label{fig:kaon-s-pdf}
+\end{figure}
+
+
+\subsection{Current conclusion and open checks}
+
+Settled:
+\begin{enumerate}[label=\arabic*.]
+\item The kaon $R_5$, from the traceless $n=6$ operator of Eq.~\eqref{eq:traceless}, is positive.
+\item The extended branch reaches $t/t_0=5$ for the pion, of which $t/t_0\leq3.3$ enters the continuum limit (Sec.~\ref{sec:flow-radius}).
+\item The three-point functions are fitted directly with two excited-state terms and the thermal cross term, at all $t_s$ between source and sink (Sec.~\ref{sec:spectral}).  The APAP fit with cross terms agrees with the APAP+APP fit without them.
+\item The alternating signs of $K_s$ are the charge-conjugation sign of the $\bar s$.
+\item On the outer arc the correlators are $(-1)^n$ times those between source and sink at separation $T-t_s$, with the cross terms enhanced by $e^{E_0(T-2t_s)}$.  In the uncorrelated fits of Sec.~\ref{sec:outside-results} adding the outer arc changes the kaon $R_\infty$ by at most $1.7\sigma$.
+\end{enumerate}
+Open:
+\begin{enumerate}[label=\arabic*.]
+\item The pion $R_4$ is negative.  It is not caused by the cross terms or the excited states, and it is not a sign convention, since the $u$ insertion in $K^+$ gives a positive $R_4$.  The continuum ratio still changes rapidly with flow time, so the form of the $t\to0$ extrapolation (higher orders in $t$, the large matching corrections at late flow) has to be understood first.
+\item The pion $n=3$ continuum fits have poor $\chi^2$.  With the excited-state input the continuum values rise with $t$ in the window $1.7\leq t/t_0\leq2.5$, and the main $R_2$ and $R_3$ lie $3.0\sigma$ and $2.6\sigma$ below Francis et al.\ and $R_2$ $2.3\sigma$ below the plateau result.  The pion-mass differences between the ensembles, the cD211 point and the flow window need to be examined.
+\item $\Delta_1$ is determined only to about its prior width, and the $\Delta_2$ term absorbs the overlap of the smeared operator with source and sink, so a physical excited state is not resolved separately with the present $t_s$.
+\item The flow-time fits should be correlated, and positivity, the Hausdorff conditions and kaon-specific priors should be imposed before $(\alpha,\beta)$ is given a physical meaning.
+\item The lightest pion $X$ lies near the two-pion threshold (Sec.~\ref{sec:outside-results}), although a two-pion $S$-wave state does not have the isovector $0^{++}$ quantum numbers of $X$ in continuum QCD.  The $O(a^2)$ breaking of isospin and parity by the twisted-mass action is a candidate; testing it needs the APAP/APP split of the outer arc also on cA211, where the extended branch starts at $t/t_0=2.6$.
+\item The data are not binned.  Blocking 8--16 consecutive configurations increases the errors of the cD211 pion by factors of 1.2--1.7, of the cC211 pion and $K_u$ by 1.0--1.4 (the 65 $K_s$ configurations on cC211 allow blocks of at most 4), and changes those on cA211 and cB211 by factors of 0.8--1.4.  The error of the fitted $E_0$ grows by about 2 on cC211 and for the cD211 pion.
+\end{enumerate}
+
+
+
+% \bibliography{main.bib}
+\end{document}

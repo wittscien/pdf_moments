@@ -54,16 +54,16 @@ def fitting(data, use_prior):
     return m, samples, para_matrix, chi2, dof
 
 
-def pdf_reconstruction(k, data, use_prior, figdir):
+def pdf_reconstruction(k, data, use_prior, figdir, label):
     tech = 'bootstrap'
     data_color = {'pion': '#C84C5A', 'kaon': '#D18F32', 'kaon_s': '#3D9970'}[k]
     band_color = {'pion': '#9DC5DF', 'kaon': '#EBCB8B', 'kaon_s': '#A8D5BA'}[k]
-    pdf_label = {'pion': r'$x f_v^\pi(x)$', 'kaon': r'$x f_v^{K,u}(x)$', 'kaon_s': r'$x f_v^{K,s}(x)$'}[k]
+    pdf_label = {'pion': r'$x f_v^\pi(x)$', 'kaon': r'$x f_v^{K,u}(x)$', 'kaon_s': r'$x f^{K,\bar s}(x)$'}[k]
     figdir = Path(figdir) / 'pdf'
     figdir.mkdir(parents=True, exist_ok=True)
 
     m, samples, para_matrix, chi2, dof = fitting(data,use_prior)
-    result = {'alpha': para_matrix[:,0], 'beta': para_matrix[:,1]}
+    result = {'alpha': para_matrix[:,0], 'beta': para_matrix[:,1], 'chi2': chi2, 'dof': dof}
 
     # Reconstruct the fitted ratios and x*f_v(x) for every bootstrap sample before calculating plot errors.
     fit_m = np.linspace(1,max(m),200)
@@ -103,11 +103,11 @@ def pdf_reconstruction(k, data, use_prior, figdir):
             axis.spines['top'].set_visible(False)
             axis.spines['right'].set_visible(False)
         fig.tight_layout(w_pad=2)
-        fig.savefig(figdir / ('%s_pdf.pdf' % k),transparent=True,bbox_inches='tight')
+        fig.savefig(figdir / ('%s_pdf%s.pdf' % (k, label)),transparent=True,bbox_inches='tight')
         tp.show_in_spyder()
         plt.close(fig)
 
     alpha = gv.gvar(tp.cal_mean(result['alpha']),tp.cal_err(result['alpha'],tech))
     beta = gv.gvar(tp.cal_mean(result['beta']),tp.cal_err(result['beta'],tech))
-    print('%s PDF: prior=%s, alpha=%s, beta=%s, chi2/dof=%.2f/%d' % (k,use_prior,repr(alpha),repr(beta),chi2,dof))
+    print('%s PDF%s: prior=%s, alpha=%s, beta=%s, chi2/dof=%.2f/%d' % (k,label,use_prior,repr(alpha),repr(beta),chi2,dof))
     return result

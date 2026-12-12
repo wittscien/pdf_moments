@@ -73,9 +73,12 @@ def fit_two(params, data2, mtype, obj):
         # Plot stability
         tp.plot_stability(k,1,params,selected,result_para[k],result_chi2dof[k],tit=r'%s\quad $%s$'%(two_tit,inputs.labels(k)),sv='%s_%s'%(two_name,k),figdir='fit_two/%s'%(two_dir))
 
-        # Plot results
+        # Plot results, with the chi2/dof of the selected fit in the title
+        n, tmin, tmax = selected['n'][k], selected['tmin'][k], selected['tmax'][k]
+        dof = tmax - tmin + 1 - 2 * n
+        chi2 = result_chi2dof[k][n][tmin][tmax] * dof
         fdata2_plot = {}
         fdata2_plot[k] = np.copy(fdata2[k])
-        tp.plot_result(fdata2_plot,params,selected,result[k],ans[k],tau=tau,mtype=params['mtype'],tit=r'%s\quad $%s$'%(two_tit,inputs.labels(k)),sv='%s_%s'%(two_name,k),figdir='fit_two/%s'%(two_dir))
+        tp.plot_result(fdata2_plot,params,selected,result[k],ans[k],tau=tau,mtype=params['mtype'],tit=r'%s\quad $%s$\quad $\chi^2/\mathrm{dof}=%.0f/%d$'%(two_tit,inputs.labels(k),chi2,dof),sv='%s_%s'%(two_name,k),figdir='fit_two/%s'%(two_dir))
 
     return fdata2, result_para, result_chi2dof, result, ans

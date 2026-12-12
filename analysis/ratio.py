@@ -42,7 +42,8 @@ def plot_ratio_vs_tf(largest_tsep_ratios, metadata, tech, ensemble, figure_dir):
     for k in largest_tsep_ratios:
         for moment in sorted(largest_tsep_ratios[k]):
             tf_list = sorted(largest_tsep_ratios[k][moment], key=int)
-            x = np.asarray(metadata['flow_times'])[np.asarray(tf_list,dtype=int)] / metadata['t0']
+            # Keys are nominal flow indices, t/t0 = index / 10.
+            x = np.asarray(tf_list, dtype=float) / 10
             y = np.asarray([tp.cal_mean(largest_tsep_ratios[k][moment][tf]) for tf in tf_list])
             yerr = np.asarray([tp.cal_err(largest_tsep_ratios[k][moment][tf], tech)[()] for tf in tf_list])
 
@@ -51,7 +52,8 @@ def plot_ratio_vs_tf(largest_tsep_ratios, metadata, tech, ensemble, figure_dir):
             ax.set_xlabel(r'$t_f/t_0$')
             ax.set_ylabel(r'$\langle x^{%d}\rangle/\langle x\rangle$' % (moment - 1))
             ax.set_title(r'$\mathrm{Ens}=%s\quad %s$' % (ensemble, inputs.labels(k)))
-            ax.set_ylim([min(y[3] - 3 * yerr[3], y[-1] - 3 * yerr[-1]), max(y[3] + 10 * yerr[3], y[-1] + 10 * yerr[-1])])
+            ref = min(3, len(y) - 1)
+            ax.set_ylim([min(y[ref] - 3 * yerr[ref], y[-1] - 3 * yerr[-1]), max(y[ref] + 10 * yerr[ref], y[-1] + 10 * yerr[-1])])
             ax.tick_params(axis='both', direction='in')
             ax.spines['top'].set_visible(False)
             ax.spines['right'].set_visible(False)

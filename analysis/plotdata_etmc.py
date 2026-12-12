@@ -43,12 +43,9 @@ def plotdata(params, data2, data3, metadata, two, three, three_pdf, xR, R, resul
         len_tsep_list = len(params['tsep_list'])
 
         for k in params['key_3pt']:
-            if k == 'pion':
-                k_one = 'pion'
-            elif k in ['kaon', 'kaon_s']:
-                k_one = 'kaon'
+            k_one = k
             tit = r'$\mathrm{Ens}=%s \quad %s$' % (params['ensemble'], inputs.labels(k))
-            data_2pt = fdata2['kaon' if k == 'kaon_s' else k] # [ls, tsep]
+            data_2pt = fdata2[k] # [ls, tsep]
 
             fig, ax = plt.subplots(1,1)
             for itsep, tsep in enumerate(params['tsep_list']):
@@ -80,13 +77,12 @@ def plotdata(params, data2, data3, metadata, two, three, three_pdf, xR, R, resul
         sv = 'three_%s_%s'%(three_name,label)
         figdir = 'plot_three/%s'%(three_dir)
         len_tsep_list = len(params['tsep_list'])
-        nflow = len(metadata['tau_list']) - 1
 
         for k in params['key_3pt']:
             tit = r'$\mathrm{Ens}=%s \quad %s$' % (params['ensemble'], inputs.labels(k))
             # moment is the number of mu
             for moment in range(3, 7):
-                for tf in range(nflow + 1):
+                for tf in metadata['tau_list']:
                     fig, ax = plt.subplots(1,1)
                     for itsep, tsep in enumerate(params['tsep_list']):
                         R_now = R[k][moment][tf][tsep]

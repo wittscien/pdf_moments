@@ -25,17 +25,25 @@ import plotdata
 import plotdata_etmc
 import fit_two
 import fit_three
+import fit_three_excited
 import build_R_pdf
 import quantities
 import ratio
 
 #%%
+# 2026.12.09: Read the new traceless_operators layout (per-hadron configurations, cD211, extended flow).
 # 2026.05.03: Fix bugs from copy and cross check.
 # 2026.03.02: Start the PDF project. Copy from the Sigmac project.
 # 2025.06.03: Start the Sigmac project. Copy from the Tcc project.
 
 if __name__ == '__main__':
     #%%
+    # Options set here, not on the command line.
+    # flow: flow branch, 'std' (t/t0 = 0-2.5, all hadrons) or 'ext' (t/t0 = 2.5-5, pion).
+    # excited: 1 runs the simultaneous multi-tsep fit with excited states and cross terms.
+    flow = 'std'
+    excited = 1
+
     if len(sys.argv) != 1:
         parser = argparse.ArgumentParser(description='Do PDF analysis.')
         parser.add_argument('-e','--ensemble', type = str, required = True, metavar = '', help='ensemble')
@@ -51,11 +59,12 @@ if __name__ == '__main__':
             ensemble = 'cC211'
             tech = 'bootstrap'
             plotdata = 0
-            two = 0
+            two = 1
             three = 1
             read2 = 'fast'
             read3 = 'fast'
         args = Args()
+    args.flow = flow
     print(args)
 
     #%%
@@ -71,15 +80,14 @@ if __name__ == '__main__':
     options['three'] = args.three
     options['plotdata'] = args.plotdata
     options['conf_tests'] = 0
-
-    print('N = %d'%(params['N']))
-    print('Nb = %d'%(params['Nb']))
-
+    options['excited'] = excited
 
     #%%
     # Read the data
     if etmc:
         data2, data3, metadata = reading_etmc.reading(params, args.read2, args.read3)
+        print('N =', params['N'])
+        print('binned: %s' % params['bin'])
     else:
         [data2, data3] = reading.reading(params, args.read2, args.read3)
 
@@ -100,14 +108,10 @@ if __name__ == '__main__':
 
     #%%
     # Preprocess the data
-    relist = tp.resamplelist(params['Nb'], params) # Need only the shape of the data
-    relen = relist.shape[0]
-    params['relen'] = relen
-
-    if etmc:
-        [data2, data3] = preprocess_etmc.preprocess(params, relist, data2, data3)
-    else:
-        [data2, data3] = preprocess.preprocess(args, datadir, params, relist, data2, data3)
+    relen = params['relen']
+    assert etmc
+    relists = preprocess_etmc.resample_lists(params)
+    [data2, data3] = preprocess_etmc.preprocess(params, relists, data2, data3)
 
     #%%
     # Plot the original data
@@ -172,6 +176,21 @@ if __name__ == '__main__':
     with open('../%s/spectra/%s/results_three_largest_tsep_%s.pckl' % (
             datadir['mydata'], params['ensemble'], params['tech']), 'wb') as dfile:
         pickle.dump(largest_tsep_ratios, dfile)
+
+    #%%
+    # Fit of every C3_n with excited states and thermal cross terms, Eq. (c3-spectral) of the note.
+    # The outer arc (misc/outside_region.py -r direct) enters only for hadrons with OUTER_ARC set.
+    if options['excited']:
+        outer = None
+        if any(fit_three_excited.OUTER_ARC[k] for k in params['key_3pt']):
+            outer = fit_three_excited.load_outer(params, data3, metadata)
+        excited_ratios, excited_details = fit_three_excited.fit_three_excited(params, data3, metadata, result, outer)
+        with open('../%s/spectra/%s/results_three_excited_%s.pckl' % (
+                datadir['mydata'], params['ensemble'], params['tech']), 'wb') as dfile:
+            pickle.dump(excited_ratios, dfile)
+        with open('../%s/spectra/%s/details_three_excited_%s.pckl' % (
+                datadir['mydata'], params['ensemble'], params['tech']), 'wb') as dfile:
+            pickle.dump(excited_details, dfile)
 
     #%%
     # Some physical quantities

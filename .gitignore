@@ -19,3 +19,10 @@ analysis/ANALYSIS_SUMMARY.md
 mydata/
 group meeting/
 
+# The note is built in note/aux/; keep its sources tracked (figures are copies, *.pdf stays ignored).
+!note/aux/
+note/aux/*
+!note/aux/note.tex
+!note/aux/*.sty
+!note/aux/*.bib
+!note/aux/figures/
